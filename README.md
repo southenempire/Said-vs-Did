@@ -72,4 +72,5 @@ npm run lint
 
 Everything. Log of work, newest first:
 
+- **6 Dec 2026 (2):** Verified the CoinGecko key and real response shapes (pool `/trades` returns only the latest 300 trades, so older wallet history comes from Helius); Helius enhanced-transaction swap client; `/api/receipt` (hourly + minute candles, CoinGecko trades + Helius swaps, engine); home page with the call form and the receipt page from the UI design, light and dark.
 - **6 Dec 2026:** Next.js app scaffold; server-only CoinGecko Onchain client with caching; post ingestion (X Snowflake time, oEmbed text, Telegram time, mint and cashtag extraction); matching engine (entry, sells, follower returns, drawdown, verdict, scorecard) with unit tests; `/api/health`, `/api/token/{mint}`, `/api/ingest`.

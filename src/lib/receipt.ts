@@ -1,0 +1,92 @@
+import "server-only";
+import { getOhlcv, getPoolTradesDeep, getTokenPrices, getTokenWithPools, type Candle } from "./coingecko";
+import { getWalletSwaps } from "./helius";
+import { buildReceipt, mergeSwaps, priceAt, type Receipt, type Swap } from "./engine";
+
+const H = 3600_000;
+const D = 24 * H;
+const LOOKBACK = 30 * D; // how far before the call we look for the insider's entry
+
+export type ReceiptBundle = {
+  token: { address: string; symbol: string; name: string; image: string | null };
+  pool: { address: string; name: string; dex: string | null } | null;
+  wallets: string[];
+  calledAt: number;
+  receipt: Receipt;
+  swaps: Swap[]; // the insider swaps the receipt used, each with tx signature for audit
+  chart: [number, number][]; // [unix ms, close] for the receipt chart
+  coverage: { heliusComplete: boolean; candleSource: "minute+hour" };
+  attribution: "Data by CoinGecko";
+};
+
+/**
+ * Candles for a receipt: hourly from T-30d to T+7d (one call), with minute candles
+ * laid over T-2h .. T+24h where timing matters. Hour candles inside the minute window
+ * are dropped so priceAt never reads an hourly close for a moment inside that hour.
+ */
+export async function receiptCandles(pool: string, mint: string, T: number, now = Date.now()): Promise<Candle[]> {
+  const end = Math.min(now, T + 7 * D + H);
+  const hours = await getOhlcv(pool, { timeframe: "hour", beforeTs: Math.floor(end / 1000), limit: 1000, token: mint });
+
+  const mEnd = Math.min(now, T + D);
+  const mStart = T - 2 * H;
+  const minutes: Candle[] = [];
+  let before = Math.floor(mEnd / 1000);
+  for (let i = 0; i < 3 && before * 1000 > mStart; i++) {
+    const batch = await getOhlcv(pool, { timeframe: "minute", beforeTs: before, limit: 1000, token: mint });
+    if (!batch.length) break;
+    minutes.push(...batch.filter((c) => c[0] * 1000 >= mStart));
+    before = batch[0][0];
+  }
+  const firstMin = minutes.length ? Math.min(...minutes.map((c) => c[0])) : Infinity;
+  const lastMin = minutes.length ? Math.max(...minutes.map((c) => c[0])) : -Infinity;
+  const merged = new Map<number, Candle>();
+  for (const c of hours) if (c[0] + 3600 <= firstMin || c[0] > lastMin) merged.set(c[0], c);
+  for (const c of minutes) merged.set(c[0], c);
+  return [...merged.values()].sort((a, b) => a[0] - b[0]);
+}
+
+export async function computeReceipt(input: { mint: string; calledAt: number; wallets: string[] }): Promise<ReceiptBundle> {
+  const now = Date.now();
+  const { mint, calledAt: T } = input;
+  const wallets = [...new Set(input.wallets)];
+
+  const { token, pools } = await getTokenWithPools(mint);
+  const pool = pools[0] ?? null;
+  if (!pool) throw new ReceiptError(404, "CoinGecko lists no pool for this token");
+
+  const [candles, prices, cgTrades, helius] = await Promise.all([
+    receiptCandles(pool.address, mint, T, now),
+    getTokenPrices([mint]).catch(() => ({}) as Record<string, number>),
+    getPoolTradesDeep(pool.address, mint).catch(() => []),
+    Promise.all(wallets.map((w) => getWalletSwaps(w, mint, T - LOOKBACK, Math.min(now, T + 7 * D)))),
+  ]);
+
+  const W = new Set(wallets);
+  const cgSwaps: Swap[] = cgTrades
+    .filter((t) => W.has(t.from))
+    .map((t) => ({ signature: t.txHash, wallet: t.from, side: t.kind, tokenAmount: t.tokenAmount, priceUsd: t.priceUsd, ts: t.ts, source: "coingecko" }));
+  const swaps = mergeSwaps(cgSwaps, ...helius.map((h) => h.swaps)).map((s) =>
+    s.priceUsd > 0 ? s : { ...s, priceUsd: priceAt(candles, s.ts) ?? 0 },
+  );
+
+  const receipt = buildReceipt({ calledAt: T, wallets, swaps, candles, nowPriceUsd: prices[mint] ?? null, now });
+
+  return {
+    token: { address: token.address, symbol: token.symbol, name: token.name, image: token.image_url ?? null },
+    pool: { address: pool.address, name: pool.name, dex: pool.dex },
+    wallets,
+    calledAt: T,
+    receipt,
+    swaps,
+    chart: candles.filter((c) => c[0] * 1000 >= T - 6 * H).map((c) => [c[0] * 1000, c[4]]),
+    coverage: { heliusComplete: helius.every((h) => h.complete), candleSource: "minute+hour" },
+    attribution: "Data by CoinGecko",
+  };
+}
+
+export class ReceiptError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}

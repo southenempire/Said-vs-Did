@@ -1,69 +1,44 @@
-import Image from "next/image";
+import { CallForm } from "@/components/call-form";
+
+const words = "They said buy. Here is what their wallet did.".split(" ");
+const why = "Every call leaves a trail onchain. We read the trail back to you, minute by minute, with the receipts.".split(" ");
+const steps = [
+  { t: "Read the call", d: "Exact post time, the token mint, the influencer and their sourced wallets.", c: "#2B4BFF" },
+  { t: "Find their trades", d: "CoinGecko pool trades merged with Helius swaps, matched to those wallets.", c: "#2B4BFF" },
+  { t: "Score the follower", d: "Buy at the first minute after the post: return at 1h, 24h, 7d and now.", c: "#FF6A13" },
+  { t: "Anchor the receipt", d: "Its hash goes into a Solana Memo, so anyone can check it wasn't edited.", c: "var(--ink)" },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main style={{ maxWidth: 1040, margin: "0 auto", padding: "72px max(5vw,16px) 56px" }}>
+      <h1 className="display" style={{ margin: 0, fontSize: "clamp(40px,6.4vw,76px)", lineHeight: 1.02, letterSpacing: "-0.03em", fontWeight: 700 }}>
+        {words.map((w, i) => (
+          <span key={i}><span className="w"><span style={{ ["--d" as string]: `${0.08 + i * 0.06}s` }}>{w}</span></span> </span>
+        ))}
+      </h1>
+      <p className="rise" style={{ ["--d" as string]: ".15s", margin: "18px 0 0", fontSize: 18, color: "var(--mute)", maxWidth: 640 }}>
+        Paste an influencer&apos;s token call. We read the post time, pull their publicly linked Solana wallets&apos; trades around it, and show how a follower who bought on the call would have done.
+      </p>
+      <CallForm />
+      <section aria-labelledby="how" style={{ marginTop: 56 }}>
+        <h2 id="how" className="display" style={{ margin: "0 0 18px", fontSize: 22, fontWeight: 700 }}>What happens when you paste</h2>
+        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 20 }}>
+          {steps.map((s, i) => (
+            <li key={s.t} className="rise" style={{ ["--d" as string]: `${0.4 + i * 0.08}s`, borderTop: `3px solid ${s.c}`, paddingTop: 14 }}>
+              <strong style={{ display: "block", fontSize: 16 }}>{s.t}</strong>
+              <span style={{ color: "var(--mute)", fontSize: 15 }}>{s.d}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section aria-label="Why" style={{ marginTop: 88 }}>
+        <p className="display" style={{ margin: 0, fontWeight: 700, fontSize: "clamp(30px,4.4vw,54px)", lineHeight: 1.1, letterSpacing: "-0.02em" }}>
+          {why.map((w, i) => (
+            <span key={i}><span className="scrub" style={{ ["--i" as string]: i }}>{w}</span> </span>
+          ))}
+        </p>
+      </section>
+    </main>
   );
 }
