@@ -160,7 +160,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
           const flip = k % 2 === 1;
           return (
             <div key={k} style={{ display: "flex", flexWrap: "wrap", gap: 56, alignItems: "center", padding: "64px 0", flexDirection: flip ? "row-reverse" : "row" }}>
-              <div className="step" style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 10 }}>
+              <div className="step" style={{ flex: "1 1 min(320px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                 <div style={{ font: `13px ${mono}`, color: "var(--mute)" }}>{k + 1} / {steps.length}</div>
                 <div style={{ font: `600 15px ${mono}`, color: s.color }}>{s.at}</div>
                 <h2 className="display" style={{ margin: 0, fontSize: 44, lineHeight: 1.05, fontWeight: 700, letterSpacing: "-0.02em" }}>{s.title}</h2>
@@ -180,7 +180,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
                   )}
                 </div>}
               </div>
-              <div className={flip ? "from-l" : "from-r"} style={{ flex: "1.5 1 460px", minWidth: 0 }}>
+              <div className={flip ? "from-l" : "from-r"} style={{ flex: "1.5 1 min(460px, 100%)", minWidth: 0 }}>
                 {s.visual.kind === "post" ? (
                   <div style={{ ...card, padding: 28 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
