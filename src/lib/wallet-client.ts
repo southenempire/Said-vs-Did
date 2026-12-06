@@ -6,7 +6,7 @@ import type { Transaction } from "@solana/web3.js";
 
 type Provider = {
   publicKey: { toString(): string } | null;
-  connect(): Promise<{ publicKey: { toString(): string } }>;
+  connect(opts?: { onlyIfTrusted?: boolean }): Promise<{ publicKey: { toString(): string } }>;
   disconnect(): Promise<void>;
   signAndSendTransaction(tx: Transaction): Promise<{ signature: string }>;
 };
@@ -33,6 +33,18 @@ export const wallet = {
     address = r.publicKey.toString();
     emit();
     return address;
+  },
+  /** Reconnects silently if the user already trusted this site; never opens a prompt. */
+  async restore() {
+    const p = provider();
+    if (!p || address) return;
+    try {
+      const r = await p.connect({ onlyIfTrusted: true });
+      address = r.publicKey.toString();
+      emit();
+    } catch {
+      /* not trusted yet: stay disconnected */
+    }
   },
   async disconnect() {
     await provider()?.disconnect().catch(() => {});

@@ -22,11 +22,11 @@ export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promis
 
 export default function StoredReceiptPage({ params }: PageProps<"/r/[id]">) {
   return (
-    <main style={{ maxWidth: 1180, margin: "0 auto", padding: "40px max(5vw,16px) 64px" }}>
+    <div className="pagebg"><main style={{ maxWidth: 1160, margin: "0 auto", padding: "40px max(5vw,16px) 64px" }}>
       <Suspense fallback={<p style={{ color: "var(--mute)" }}>Loading the receipt…</p>}>
         <Stored params={params} />
       </Suspense>
-    </main>
+    </main></div>
   );
 }
 
@@ -45,6 +45,7 @@ async function Stored({ params }: { params: PageProps<"/r/[id]">["params"] }) {
         b={r.body}
         handle={handle}
         postUrl={r.call?.post_url?.startsWith("http") ? r.call.post_url : null}
+        postText={r.call?.post_text}
         ogUrl={`/api/og?id=${r.id}`}
         inf={inf}
         stored={{ id: r.id, sha256: r.sha256, anchorSignature: r.anchor_signature, computedAt: r.computed_at }}

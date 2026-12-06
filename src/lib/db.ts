@@ -224,3 +224,24 @@ export async function cacheSet(key: string, body: unknown, ttlS: number): Promis
     /* best effort */
   }
 }
+
+export type LatestReceipt = {
+  id: string; verdict: string; follower_24h_pct: number | null; computed_at: string;
+  call: { handle: string | null; symbol: string | null; mint: string } | null;
+};
+
+/** Newest stored receipts for the home page. */
+export async function listLatestReceipts(limit = 6): Promise<LatestReceipt[]> {
+  if (!dbEnabled()) return [];
+  const rows = await rest<LatestReceipt[]>(
+    `receipts?select=id,verdict,follower_24h_pct,computed_at,call:calls(handle,symbol,mint)&order=computed_at.desc&limit=${limit * 3}`,
+  );
+  // One row per call: the newest receipt.
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const k = `${r.call?.handle}:${r.call?.mint}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(0, limit);
+}

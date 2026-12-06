@@ -10,10 +10,9 @@ export function AnchorButton({ id, anchored }: { id: string; anchored: string | 
 
   if (sig) {
     return (
-      <p style={{ margin: 0 }}>
-        Anchored in Solana transaction{" "}
-        <a className="mono" href={`https://solscan.io/tx/${sig}`} target="_blank" rel="noreferrer">{sig.slice(0, 8)}…{sig.slice(-6)}</a>.
-      </p>
+      <a className="btn-line" href={`https://solscan.io/tx/${sig}`} target="_blank" rel="noreferrer">
+        Anchored · <span className="mono">{sig.slice(0, 6)}…</span> on Solscan
+      </a>
     );
   }
 
@@ -50,13 +49,11 @@ export function AnchorButton({ id, anchored }: { id: string; anchored: string | 
   }
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-      <button type="button" className="btn lift" onClick={anchor} disabled={state === "busy"}>
-        {state === "busy" ? "Anchoring…" : addr ? "Anchor with my wallet" : "Connect wallet and anchor"}
+    <span style={{ display: "inline-flex", flexDirection: "column", gap: 4 }}>
+      <button type="button" className="cta lift" onClick={anchor} disabled={state === "busy"} title="Costs one Solana network fee (about 0.000005 SOL)">
+        {state === "busy" ? "Publishing…" : addr ? "Publish receipt" : "Connect wallet and publish"}
       </button>
-      <span role="status" style={{ fontSize: 14, color: state === "error" ? "var(--did)" : "var(--mute)" }}>
-        {msg ?? "Costs one Solana network fee (about 0.000005 SOL)."}
-      </span>
-    </div>
+      {msg && <span role="status" style={{ fontSize: 13, color: state === "error" ? "var(--did)" : "var(--mute)", maxWidth: 260 }}>{msg}</span>}
+    </span>
   );
 }

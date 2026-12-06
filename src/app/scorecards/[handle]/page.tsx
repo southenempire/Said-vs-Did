@@ -5,14 +5,19 @@ import { getInfluencer, getStats, listInfluencerReceipts } from "@/lib/db";
 import { fmtPct, short } from "@/lib/format";
 import { fmtDate, fmtMin, initials } from "@/lib/stats-format";
 import { ReportWallet } from "@/components/report-wallet";
+import { CopyLink } from "@/components/copy-link";
+import { Odo } from "@/components/odo";
 
+// Influencer scorecard (Scorecard.dc.html).
 export default function ScorecardPage({ params }: PageProps<"/scorecards/[handle]">) {
   return (
-    <main style={{ maxWidth: 1040, margin: "0 auto", padding: "56px max(5vw,16px) 56px" }}>
-      <Suspense fallback={<p style={{ color: "var(--mute)" }}>Loading the scorecard…</p>}>
-        <Card params={params} />
-      </Suspense>
-    </main>
+    <div className="pagebg">
+      <main style={{ maxWidth: 1160, margin: "0 auto", padding: "40px max(5vw,16px) 64px", display: "flex", flexDirection: "column", gap: 24 }}>
+        <Suspense fallback={<p style={{ color: "var(--mute)" }}>Loading the scorecard…</p>}>
+          <Card params={params} />
+        </Suspense>
+      </main>
+    </div>
   );
 }
 
@@ -21,84 +26,104 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
   const [inf, stats] = await Promise.all([getInfluencer(handle), getStats(handle)]);
   if (!inf || !stats) notFound();
   const calls = await listInfluencerReceipts(inf.id, 50);
-  const latest = calls.slice(0, 8).reverse();
+  const latest = calls.slice(0, 8);
   const n = stats.calls;
   const med = stats.median_follower_24h_pct;
-  const maxAbs = Math.max(1, ...latest.map((c) => Math.abs(c.follower_24h_pct ?? 0)));
+  const share = (k: number) => (n ? `${Math.round((k / n) * 100)}%` : "0%");
+  const fs = fmtMin(stats.median_first_sell_min);
 
   return (
     <>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <span aria-hidden="true" className="display" style={{ width: 64, height: 64, borderRadius: 99, background: "var(--inv)", color: "var(--inv-ink)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 22 }}>{initials(inf.handle)}</span>
+      <section className="rise" style={{ ["--d" as string]: ".05s", display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
+          <div aria-hidden="true" className="display" style={{ width: 72, height: 72, borderRadius: "50%", background: "#2B4BFF", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 28 }}>{initials(inf.handle)}</div>
           <div>
-            <h1 className="display" style={{ margin: 0, fontSize: 36, fontWeight: 700 }}>@{inf.handle}</h1>
-            <p style={{ margin: 0, color: "var(--mute)" }}>
+            <h1 className="display" style={{ margin: 0, fontSize: 40, lineHeight: 1.05, fontWeight: 700 }}>
+              <span className="w"><span style={{ ["--d" as string]: "0.10s" }}>@{inf.handle}</span></span>
+            </h1>
+            <div style={{ fontSize: 15, color: "var(--mute)" }}>
               {inf.name} on {inf.platform === "x" ? "X" : "Telegram"} · {n} call{n === 1 ? "" : "s"} tracked{n ? ` since ${fmtDate(stats.first_call_at)}` : ""}
-            </p>
+            </div>
           </div>
         </div>
-        <Link href="/" className="btn lift">Check a new call <span className="ar" aria-hidden="true">→</span></Link>
-      </div>
-
-      <section aria-label="Record" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: 16, marginTop: 32 }}>
-        <Tile label="Median follower return at 24h" value={fmtPct(med)} note={`across ${n} call${n === 1 ? "" : "s"}`} tone={med == null ? undefined : med < 0 ? "did" : "said"} d={0} />
-        <Tile label="Bought before calling" value={`${stats.bought_before}`} note={`of ${n}`} d={1} />
-        <Tile label="Sold within 24h of calling" value={`${stats.sold_within_24h}`} note={`of ${n}`} d={2} />
-        <Tile label="Median time to first sell" value={fmtMin(stats.median_first_sell_min)} note="after the post" d={3} />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <CopyLink path={`/scorecards/${inf.handle}`} label="Share scorecard" />
+          <Link href="/" className="cta">Check a new call <span className="ar" aria-hidden="true">→</span></Link>
+        </div>
       </section>
 
-      <section aria-labelledby="lc-h" className="reveal card" style={{ marginTop: 24, padding: 24 }}>
-        <h2 id="lc-h" className="display" style={{ margin: "0 0 14px", fontSize: 20, fontWeight: 700 }}>Latest {latest.length} calls, follower return at 24h</h2>
+      <section aria-label="Key figures" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
+        <div className="rise lift" style={{ ["--d" as string]: "0.15s", background: "var(--inv)", color: "var(--inv-ink)", borderRadius: 14, padding: 20 }}>
+          <div style={{ fontSize: 14, color: "#BDBDBD" }}>Median follower return at 24h</div>
+          <div className="display" style={{ fontWeight: 700, fontSize: 44, lineHeight: 1.1, color: med != null && med >= 0 ? "#8FADFF" : "#FFB48A" }}>
+            {med == null ? "–" : <Odo text={fmtPct(med)} delay={0.3} />}
+          </div>
+          <div style={{ fontSize: 14, color: "#BDBDBD" }}>across {n} call{n === 1 ? "" : "s"}</div>
+        </div>
+        <Tile label="Bought before calling" value={<><Odo text={String(stats.bought_before)} delay={0.4} /> of {n}</>} bar={share(stats.bought_before)} color="var(--said)" d={0.22} />
+        <Tile label="Sold within 24h of calling" value={<><Odo text={String(stats.sold_within_24h)} delay={0.5} /> of {n}</>} bar={share(stats.sold_within_24h)} color="var(--did)" d={0.29} />
+        <Tile label="Median time to first sell" value={fs === "–" ? "–" : <Odo text={fs} delay={0.6} />} note="after the post" d={0.36} />
+      </section>
+
+      <section aria-labelledby="calls-h" className="rise panel" style={{ ["--d" as string]: ".4s" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, alignItems: "baseline", marginBottom: 12 }}>
+          <h2 id="calls-h" className="h2">Latest {latest.length || ""} calls, follower return at 24h</h2>
+          <span style={{ fontSize: 13, color: "var(--mute)" }}>Data by CoinGecko</span>
+        </div>
         {latest.length === 0 ? (
           <p style={{ margin: 0, color: "var(--mute)" }}>No receipts with sourced wallets yet.</p>
         ) : (
-          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {latest.map((c, k) => {
-              const v = c.follower_24h_pct;
-              const col = v == null ? "var(--mute)" : v < 0 ? "var(--did)" : "var(--said)";
-              return (
-                <li key={c.receipt_id} style={{ display: "grid", gridTemplateColumns: "92px 110px 1fr 80px", gap: 12, alignItems: "center", padding: "6px 0" }}>
-                  <span className="mono" style={{ fontSize: 13, color: "var(--mute)" }}>{fmtDate(c.called_at)}</span>
-                  <Link href={`/r/${c.receipt_id}`} style={{ fontWeight: 600 }}>${c.symbol ?? short(c.mint)}</Link>
-                  <div style={{ height: 14, background: "var(--soft)", borderRadius: 4, overflow: "hidden" }}>
-                    <div className="grow" style={{ ["--d" as string]: `${0.1 + k * 0.06}s`, height: "100%", width: `${(Math.abs(v ?? 0) / maxAbs) * 100}%`, background: col }} />
-                  </div>
-                  <span className="mono" style={{ textAlign: "right", fontWeight: 600, color: col }}>{v == null ? "pending" : fmtPct(v)}</span>
-                </li>
-              );
-            })}
-          </ul>
+          latest.map((c, k) => {
+            const v = c.follower_24h_pct;
+            const w = v == null ? 0 : Math.min(Math.abs(v), 100);
+            const bd = `${(0.8 + k * 0.05).toFixed(2)}s`;
+            return (
+              <Link key={c.receipt_id} href={`/r/${c.receipt_id}`} className="row rise" style={{ ["--d" as string]: `${(0.5 + k * 0.05).toFixed(2)}s`, display: "grid", gridTemplateColumns: "92px 84px minmax(0,1fr) minmax(0,1fr) 80px", gap: 12, alignItems: "center", padding: "8px 0", borderTop: "1px solid var(--line)", color: "var(--ink)", textDecoration: "none" }}>
+                <span className="mono" style={{ fontSize: 13, color: "var(--mute)", whiteSpace: "nowrap" }}>{fmtDate(c.called_at).replace(/ \d{4}$/, "")}</span>
+                <span className="mono" style={{ fontWeight: 600, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis" }}>${c.symbol ?? short(c.mint)}</span>
+                <div style={{ display: "flex", justifyContent: "flex-end", height: 16 }}>
+                  <div className="grow-r" style={{ ["--d" as string]: bd, height: "100%", width: v != null && v < 0 ? `${w}%` : 0, background: "var(--did)", borderRadius: "3px 0 0 3px" }} />
+                </div>
+                <div style={{ display: "flex", height: 16, borderLeft: "2px solid var(--ink)" }}>
+                  <div className="grow" style={{ ["--d" as string]: bd, height: "100%", width: v != null && v > 0 ? `${w}%` : 0, background: "var(--said)", borderRadius: "0 3px 3px 0" }} />
+                </div>
+                <span className="mono" style={{ fontWeight: 600, fontSize: 14, textAlign: "right", color: v == null ? "var(--mute)" : v < 0 ? "var(--did)" : "var(--said)" }}>{v == null ? "pending" : fmtPct(v)}</span>
+              </Link>
+            );
+          })
         )}
-        <p style={{ margin: "12px 0 0", fontSize: 12, color: "var(--mute)" }}>Data by CoinGecko</p>
       </section>
 
-      <section aria-labelledby="w-h" className="reveal card" style={{ marginTop: 24, padding: 24 }}>
-        <h2 id="w-h" className="display" style={{ margin: "0 0 12px", fontSize: 20, fontWeight: 700 }}>Wallets we track for @{inf.handle}</h2>
-        <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+      <section id="wallets" aria-labelledby="w-h" className="reveal panel">
+        <h2 id="w-h" className="h2" style={{ marginBottom: 10 }}>Wallets we track for @{inf.handle}</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 12 }}>
           {inf.wallets.map((w) => (
-            <li key={w.address} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: "10px 0", borderTop: "1px solid var(--line)" }}>
-              <a className="mono" href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noreferrer" title={w.address}>{short(w.address)}</a>
-              <span style={{ fontSize: 14, color: "var(--mute)" }}>
-                Linked by: <a href={w.source_url} target="_blank" rel="noreferrer">{w.source}</a>
-              </span>
-              {w.disputed && <span style={{ fontSize: 13, fontWeight: 600, color: "var(--did)" }}>Disputed, not counted</span>}
-            </li>
+            <div key={w.address} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: 14 }}>
+              <a className="mono" href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noreferrer" title={w.address} style={{ fontWeight: 600, fontSize: 15, color: "var(--ink)" }}>{short(w.address)}</a>
+              <div style={{ fontSize: 14, color: "var(--mute)" }}>Linked by: <a href={w.source_url} target="_blank" rel="noreferrer">{w.source}</a></div>
+              {w.disputed && <div style={{ fontSize: 13, fontWeight: 600, color: "var(--did)" }}>Disputed, not counted</div>}
+            </div>
           ))}
-        </ul>
-        <p style={{ margin: "14px 0 10px", fontSize: 14, color: "var(--mute)" }}>We only track wallets with a public source. Think one is wrong?</p>
+        </div>
+        <p style={{ margin: "12px 0 10px", fontSize: 14, color: "var(--mute)" }}>We only track wallets with a public source. Think one is wrong?</p>
         <ReportWallet wallets={inf.wallets.map((w) => w.address)} />
       </section>
     </>
   );
 }
 
-function Tile({ label, value, note, tone, d }: { label: string; value: string; note: string; tone?: "said" | "did"; d: number }) {
+function Tile({ label, value, note, bar, color, d }: { label: string; value: React.ReactNode; note?: string; bar?: string; color?: string; d: number }) {
   return (
-    <div className="rise card" style={{ ["--d" as string]: `${0.1 + d * 0.08}s`, padding: 20 }}>
-      <div style={{ fontSize: 13, color: "var(--mute)" }}>{label}</div>
-      <div className="mono" style={{ fontSize: 34, fontWeight: 600, color: tone ? `var(--${tone})` : "var(--ink)" }}>{value}</div>
-      <div style={{ fontSize: 13, color: "var(--mute)" }}>{note}</div>
+    <div className="rise lift panel" style={{ ["--d" as string]: `${d}s`, padding: 20 }}>
+      <div style={{ fontSize: 14, color: "var(--mute)" }}>{label}</div>
+      <div className="display" style={{ fontWeight: 700, fontSize: 44, lineHeight: 1.1 }}>{value}</div>
+      {bar ? (
+        <div style={{ height: 8, background: "var(--line)", borderRadius: 4, marginTop: 8 }}>
+          <div className="grow" style={{ ["--d" as string]: `${d + 0.3}s`, width: bar, height: "100%", background: color, borderRadius: 4 }} />
+        </div>
+      ) : (
+        <div style={{ fontSize: 14, color: "var(--mute)" }}>{note}</div>
+      )}
     </div>
   );
 }

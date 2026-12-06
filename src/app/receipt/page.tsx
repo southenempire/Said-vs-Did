@@ -7,11 +7,11 @@ import { ReceiptBody, type StoredMeta } from "@/components/receipt-body";
 
 export default function ReceiptPage({ searchParams }: PageProps<"/receipt">) {
   return (
-    <main style={{ maxWidth: 1180, margin: "0 auto", padding: "40px max(5vw,16px) 64px" }}>
+    <div className="pagebg"><main style={{ maxWidth: 1160, margin: "0 auto", padding: "40px max(5vw,16px) 64px" }}>
       <Suspense fallback={<Loading />}>
         <ReceiptView searchParams={searchParams} />
       </Suspense>
-    </main>
+    </main></div>
   );
 }
 
@@ -31,6 +31,7 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
   const T = Date.parse(one("t"));
   const handle = one("h") || null;
   const postUrl = one("u") || null;
+  const postText = one("x").slice(0, 280) || null;
   const wallets = one("w").split(",").filter(Boolean);
   if (!mint || Number.isNaN(T) || !wallets.length) {
     return <Problem text="This receipt link is missing the token, the call time or the wallets." />;
@@ -46,7 +47,7 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
   const platform = postUrl ? (/^https:\/\/(x|twitter)\.com\//.test(postUrl) ? "x" : /^https:\/\/t\.me\//.test(postUrl) ? "telegram" : null) : null;
   const [inf, saved] = await Promise.all([
     lookupInfluencer(handle),
-    saveReceipt({ bundle: b, handle, postUrl, platform, timeSource: platform === "x" ? "x_snowflake" : platform === "telegram" ? "telegram" : "entered" }).catch((e) => {
+    saveReceipt({ bundle: b, handle, postUrl, postText: postText ?? undefined, platform, timeSource: platform === "x" ? "x_snowflake" : platform === "telegram" ? "telegram" : "entered" }).catch((e) => {
       console.error("saveReceipt failed:", (e as Error).message);
       return null;
     }),
@@ -57,7 +58,7 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
   const ogQs = new URLSearchParams({ mint, t: new Date(T).toISOString(), w: wallets.join(",") });
   if (handle) ogQs.set("h", handle);
   const ogUrl = stored ? `/api/og?id=${stored.id}` : `/api/og?${ogQs}`;
-  return <ReceiptBody b={shown} handle={handle} postUrl={postUrl} ogUrl={ogUrl} inf={inf} stored={stored} />;
+  return <ReceiptBody b={shown} handle={handle} postUrl={postUrl} postText={postText} ogUrl={ogUrl} inf={inf} stored={stored} />;
 }
 
 export function Problem({ text }: { text: string }) {
