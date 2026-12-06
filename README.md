@@ -43,6 +43,7 @@ Attribution follows the CoinGecko attribution guide: "Data provided by [CoinGeck
 ## How Solana is used
 
 - Wallet swap history from Helius Enhanced Transactions for calls older than 30 days, and as a cross-check.
+- Each receipt shows what the token's mint lets its issuer do right now, read from the mint account (`getAccountInfo`, jsonParsed): mint and freeze authority, and Token-2022 extensions that change what a holder can do (transfer fee, permanent delegate, transfer hook, pause, frozen new accounts). Shown beside the receipt, not part of the hashed body.
 - Receipts are anchored with the Memo program (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`), memo `svd:v1:<receipt_id>:<sha256>`, signed by the user's own wallet. Anyone can re-hash the public receipt JSON and compare.
 
 ## Setup
@@ -75,6 +76,7 @@ npm run lint
 | `GET /api/token/{mint}` | Confirms a mint on CoinGecko and lists its pools |
 | `POST /api/ingest` | `{ url }` or `{ mint, handle, calledAt }` → call time, post text, confirmed tokens, and what is still needed from the user |
 | `POST /api/receipt` | `{ mint, calledAt, wallets }` → the full receipt with every swap behind it |
+| `GET /api/receipt/{id}` | The stored receipt as the exact canonical JSON that was hashed: `curl -s …/api/receipt/{id} \| shasum -a 256` gives the hash in its memo |
 | `GET /api/og?id=` | 1200×630 share card for a stored receipt |
 | `GET /api/anchor?id=` | Memo text and a fresh blockhash for anchoring |
 | `POST /api/anchor` | `{ id, signature }` → checks on-chain that the tx carries the memo, then records it |
@@ -120,6 +122,8 @@ A post that names only a `$TICKER` is looked up with CoinGecko `/onchain/search/
 ## What's new during the hackathon
 
 Everything. Log of work, newest first:
+
+- **6 Dec 2026 (5):** Public receipt JSON at `/api/receipt/{id}` so anyone can re-hash a receipt and match its memo; live mint facts (authorities, Token-2022 extensions) on every receipt; "Open in Phantom / Solflare" links on phones with no wallet in the browser.
 
 - **6 Dec 2026 (4):** `$TICKER` lookup with a token picker; wallet sourcing with Verified / Listed tiers, SNS X-handle registry lookup, `/wallets/add` with automatic checks and review queue; suspected-wallet finder from pre-call buys.
 

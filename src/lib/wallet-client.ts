@@ -19,6 +19,23 @@ export function provider(): Provider | null {
   return w.phantom?.solana ?? w.solflare ?? w.backpack?.solana ?? w.solana ?? null;
 }
 
+/** Thrown when no wallet is injected. On a phone, `links` reopen this page inside a wallet's browser. */
+export class NoWalletError extends Error {
+  links: { name: string; href: string }[];
+  constructor() {
+    const mobile = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    super(mobile ? "No wallet in this browser. Open this page in your wallet app:" : "No Solana wallet found. Install Phantom, Solflare or Backpack.");
+    const url = encodeURIComponent(typeof location !== "undefined" ? location.href : "");
+    const ref = encodeURIComponent(typeof location !== "undefined" ? location.origin : "");
+    this.links = mobile
+      ? [
+          { name: "Phantom", href: `https://phantom.app/ul/browse/${url}?ref=${ref}` },
+          { name: "Solflare", href: `https://solflare.com/ul/v1/browse/${url}?ref=${ref}` },
+        ]
+      : [];
+  }
+}
+
 let address: string | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
@@ -28,7 +45,7 @@ export const wallet = {
   get: () => address,
   async connect(): Promise<string> {
     const p = provider();
-    if (!p) throw new Error("No Solana wallet found. Install Phantom, Solflare or Backpack.");
+    if (!p) throw new NoWalletError();
     const r = await p.connect();
     address = r.publicKey.toString();
     emit();
