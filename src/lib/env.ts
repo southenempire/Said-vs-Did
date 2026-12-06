@@ -12,5 +12,8 @@ export const env = {
   coingeckoKey: () => required("COINGECKO_API_KEY"),
   coingeckoBase: () => process.env.COINGECKO_BASE_URL || "https://pro-api.coingecko.com/api/v3",
   heliusKey: () => required("HELIUS_API_KEY"),
+  // Optional: without these the app runs, it just doesn't store receipts.
+  supabaseUrl: () => process.env.SUPABASE_URL || null,
+  supabaseKey: () => process.env.SUPABASE_SERVICE_ROLE_KEY || null,
   solanaRpc: () => process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
 };
