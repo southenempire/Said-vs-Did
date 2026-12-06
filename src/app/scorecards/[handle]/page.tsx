@@ -41,7 +41,7 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
     <>
       <section className="rise" style={{ ["--d" as string]: ".05s", display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-          <div aria-hidden="true" className="display" style={{ width: 72, height: 72, borderRadius: "50%", background: "#2B4BFF", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 28 }}>{initials(inf.handle)}</div>
+          <div aria-hidden="true" className="display" style={{ width: 72, height: 72, flex: "0 0 auto", borderRadius: "50%", background: "#2B4BFF", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 28 }}>{initials(inf.handle)}</div>
           <div>
             <h1 className="display" style={{ margin: 0, fontSize: 40, lineHeight: 1.05, fontWeight: 700 }}>
               <span className="w"><span style={{ ["--d" as string]: "0.10s" }}>@{inf.handle}</span></span>

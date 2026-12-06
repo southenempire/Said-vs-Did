@@ -71,7 +71,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
           <Link key={s.key} href={`/leaderboard?sort=${s.key}`} scroll={false} aria-current={s.key === key ? "page" : undefined} style={pill(s.key === key)}>{s.label}</Link>
         ))}
       </nav>
-      <div className="rise" style={{ ["--d" as string]: ".25s", overflowX: "auto", border: "1px solid var(--line)", borderRadius: 14 }}>
+      <div className="rise lb-table" style={{ ["--d" as string]: ".25s", overflowX: "auto", border: "1px solid var(--line)", borderRadius: 14 }}>
         <table style={{ width: "100%", minWidth: 760, borderCollapse: "collapse", fontSize: 15 }}>
           <thead>
             <tr style={{ background: "var(--soft)", textAlign: "left", fontSize: 13, color: "var(--mute)" }}>
@@ -105,6 +105,25 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
           </tbody>
         </table>
       </div>
+      <ol className="lb-cards" style={{ display: "none", listStyle: "none", margin: 0, padding: 0, gap: 10 }}>
+        {rows.length === 0 && <li className="panel" style={{ color: "var(--mute)", fontSize: 15 }}>No ranked influencers yet.</li>}
+        {rows.map((r, k) => {
+          const med = r.median_follower_24h_pct;
+          return (
+            <li key={r.id} className="panel rise" style={{ ["--d" as string]: `${(0.3 + k * 0.05).toFixed(2)}s`, display: "grid", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+                <span><span className="mono" style={{ color: "var(--mute)", marginRight: 8 }}>{k + 1}</span><Link href={`/scorecards/${r.handle}`} style={{ fontWeight: 600, color: "var(--ink)" }}>@{r.handle}</Link></span>
+                <span className="mono" style={{ fontWeight: 600, color: med == null ? "var(--mute)" : med < 0 ? "var(--did)" : "var(--said)" }}>{fmtPct(med)}</span>
+              </div>
+              <div style={{ fontSize: 13, color: "var(--mute)" }}>{r.calls} call{r.calls === 1 ? "" : "s"} · follower median at 24h</div>
+              <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 12px", alignItems: "center", fontSize: 13 }}>
+                <span>Bought before</span><Bar v={pct(r.bought_before, r.calls)} color="var(--said)" d=".5s" />
+                <span>Sold in 24h</span><Bar v={pct(r.sold_within_24h, r.calls)} color="var(--did)" d=".5s" />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 12, fontSize: 13, color: "var(--mute)" }}>
         <span>Only wallets with a public source are counted · newest receipt per call</span>
         <CgCredit suffix="wallet history via Helius" />

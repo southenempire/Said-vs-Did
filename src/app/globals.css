@@ -105,3 +105,26 @@ button:active, a.btn:active, a.btn-ghost:active, a.cta:active { transform: scale
 @media (max-width: 880px) { .hero-grid { grid-template-columns: 1fr; } .hero-card { margin: 8px auto 0; transform: rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .hero-card, .hero-card:hover { transition: none; } }
 html, body { overflow-x: clip; }
+
+/* Header: one row on desktop; on phones logo + tools on top, nav links below */
+.hdr { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "logo links tools"; align-items: center; gap: 12px; padding: 18px max(5vw, 16px); }
+.hdr-logo { grid-area: logo; }
+.hdr-links { grid-area: links; display: flex; justify-content: flex-end; gap: 6px; align-items: center; }
+.hdr-tools { grid-area: tools; display: flex; gap: 10px; align-items: center; }
+.hdr-link { padding: 10px 14px; }
+@media (max-width: 760px) {
+  .hdr { grid-template-columns: 1fr auto; grid-template-areas: "logo tools" "links links"; padding: 10px 16px 6px; row-gap: 6px; }
+  .hdr-links { justify-content: flex-start; overflow-x: auto; margin: 0 -16px; padding: 0 12px; scrollbar-width: none; }
+  .hdr-links::-webkit-scrollbar { display: none; }
+  .hdr-link { padding: 8px 10px; font-size: 15px; }
+  .hdr-logo .display { font-size: 18px !important; }
+}
+@media (max-width: 420px) { .cw-long { display: none; } }
+
+/* Phones: general spacing */
+@media (max-width: 600px) {
+  main { padding-top: 32px !important; }
+  .panel { padding: 16px !important; }
+  .lb-table { display: none; }
+  .lb-cards { display: grid !important; }
+}
