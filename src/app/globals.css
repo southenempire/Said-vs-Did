@@ -3,12 +3,12 @@
 /* Design tokens from the Said vs Did UI design (ui/project/*.dc.html). */
 :root {
   --page: #f6f6f4; --surface: #ffffff; --ink: #121212; --mute: #4a4a4a; --line: #e2e2e2; --soft: #f2f2f2;
-  --inv: #121212; --inv-ink: #ffffff; --said: #1d4ed8; --did: #c2410c; --link: #2b4bff; --hdr: rgba(255, 255, 255, 0.82);
+  --inv: #121212; --inv-ink: #ffffff; --said: #1d4ed8; --did: #c2410c; --link: #2b4bff; --hdr: rgba(255, 255, 255, 0.97);
   --e: cubic-bezier(0.22, 1, 0.36, 1);
 }
 html.dark {
   --page: #0e0f11; --surface: #17181b; --ink: #f2f2f2; --mute: #a9abb0; --line: #2e3036; --soft: #24262b;
-  --inv: #26282d; --inv-ink: #f7f7f7; --said: #8fadff; --did: #ff8a4c; --link: #9db4ff; --hdr: rgba(23, 24, 27, 0.82);
+  --inv: #26282d; --inv-ink: #f7f7f7; --said: #8fadff; --did: #ff8a4c; --link: #9db4ff; --hdr: rgba(23, 24, 27, 0.97);
   color-scheme: dark;
 }
 @theme inline {
@@ -22,7 +22,7 @@ input, select, textarea { background: var(--surface); color: var(--ink); }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .display { font-family: var(--font-grotesk), sans-serif; }
 .mono { font-family: var(--font-mono-jb), ui-monospace, monospace; }
-.hdr { position: sticky; top: 0; z-index: 20; background: var(--hdr); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.hdr { position: sticky; top: 0; z-index: 50; background: var(--surface); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .btn { min-height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--ink); background: var(--inv); color: var(--inv-ink); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-decoration: none; }
 .btn:disabled { opacity: 0.55; cursor: progress; }
@@ -84,3 +84,24 @@ button:active, a.btn:active, a.btn-ghost:active, a.cta:active { transform: scale
   .strike { transform-origin: left center; animation: grow linear both; animation-timeline: view(); animation-range: cover 35% cover 50%; }
 }
 @media (prefers-reduced-motion: reduce) { .ods { transform: translateY(var(--to, 0)); } }
+
+/* Home hero: faint grid, soft glow, tilted receipt card */
+.hero { position: relative; }
+.hero-bg { position: absolute; inset: -72px -30vw -40px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42% 60% at 78% 38%, rgba(255, 106, 19, 0.16), transparent 70%),
+    radial-gradient(38% 55% at 18% 20%, rgba(43, 75, 255, 0.10), transparent 70%),
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 44px 44px;
+  -webkit-mask-image: radial-gradient(70% 80% at 50% 40%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(70% 80% at 50% 40%, #000 30%, transparent 85%);
+  opacity: 0.9; }
+.dark .hero-bg { opacity: 0.6; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: center; }
+.hero-card { width: 300px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: var(--surface);
+  border: 1px solid var(--line); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.35), 0 2px 0 var(--line);
+  transform: rotate(4deg); transition: transform .4s ease; }
+.hero-card:hover { transform: rotate(1.5deg) translateY(-4px); }
+@media (max-width: 880px) { .hero-grid { grid-template-columns: 1fr; } .hero-card { margin: 8px auto 0; transform: rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .hero-card, .hero-card:hover { transition: none; } }
+html, body { overflow-x: clip; }
