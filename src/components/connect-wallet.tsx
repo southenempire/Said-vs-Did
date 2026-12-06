@@ -1,27 +1,31 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { wallet } from "@/lib/wallet-client";
+import { NoWalletError, wallet } from "@/lib/wallet-client";
+import { WalletLinks } from "@/components/wallet-links";
 
 // Header wallet button, as in the design: outlined "Connect wallet", then a filled
 // pill with the short address once connected (click again to disconnect).
 export function ConnectWallet() {
   const addr = useSyncExternalStore(wallet.subscribe, wallet.get, () => null);
   const [err, setErr] = useState<string | null>(null);
+  const [links, setLinks] = useState<NoWalletError["links"]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void wallet.restore(); }, []);
   useEffect(() => {
-    if (!err) return;
+    if (!err || links.length) return; // keep the wallet links up until the next click
     const t = setTimeout(() => setErr(null), 6000);
     return () => clearTimeout(t);
-  }, [err]);
+  }, [err, links]);
   const onClick = async () => {
     setErr(null);
+    setLinks([]);
     setBusy(true);
     try {
       if (addr) await wallet.disconnect();
       else await wallet.connect();
     } catch (e) {
       setErr((e as Error).message);
+      if (e instanceof NoWalletError) setLinks(e.links);
     } finally {
       setBusy(false);
     }
@@ -44,6 +48,7 @@ export function ConnectWallet() {
       {err && (
         <span role="alert" style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, width: 260, padding: "10px 12px", borderRadius: 10, background: "var(--inv)", color: "var(--inv-ink)", fontSize: 13, zIndex: 30 }}>
           {err}
+          <WalletLinks links={links} />
         </span>
       )}
     </span>

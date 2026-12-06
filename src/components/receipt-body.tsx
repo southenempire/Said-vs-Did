@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { ReceiptBundle } from "@/lib/receipt";
 import type { Influencer } from "@/data/influencers";
 import { fmtUsd, fmtPct, fmtAmount, fmtRel, short } from "@/lib/format";
@@ -8,6 +9,7 @@ import { CopyLink } from "@/components/copy-link";
 import { Odo } from "@/components/odo";
 import { initials } from "@/lib/stats-format";
 import { CgCredit } from "@/components/cg-credit";
+import { MintFactsRow } from "@/components/mint-facts";
 
 // The full receipt (Receipt.dc.html), shared by /receipt (fresh) and /r/[id] (stored).
 export type StoredMeta = { id: string; sha256: string; anchorSignature: string | null; computedAt: string };
@@ -55,6 +57,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
           <div className="mono" style={{ marginTop: 14, fontSize: 13, color: "var(--mute)", overflowWrap: "anywhere" }}>
             Mint {short(b.token.address, 6)} · {platform === "X" ? "time from post ID" : platform === "Telegram" ? "time from the post" : "time as entered"}
           </div>
+          <Suspense fallback={null}><MintFactsRow mint={b.token.address} /></Suspense>
         </section>
 
         <section aria-label="Verdict" className="rise" style={{ ["--d" as string]: ".18s", flex: "2 1 min(520px, 100%)", minWidth: 0, background: "var(--inv)", color: "var(--inv-ink)", borderRadius: 14, padding: "clamp(18px, 5vw, 26px)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
@@ -148,10 +151,11 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
       <section aria-labelledby="an-h" className="reveal" style={{ background: "var(--surface)", border: "2px solid var(--ink)", borderRadius: 14, padding: 22, display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ flex: "1 1 min(420px, 100%)", minWidth: 0 }}>
           <h2 id="an-h" className="h2">Publish this receipt onchain</h2>
-          <p style={{ margin: "4px 0 0", fontSize: 15, color: "var(--mute)" }}>Signs a Solana Memo with the receipt&apos;s SHA-256. Anyone can re-hash the page and match it.</p>
+          <p style={{ margin: "4px 0 0", fontSize: 15, color: "var(--mute)" }}>Signs a Solana Memo with the receipt&apos;s SHA-256. Anyone can download the receipt JSON, hash it, and match the memo.</p>
           {stored && (
             <div className="mono" style={{ marginTop: 8, fontSize: 13, color: "var(--mute)", overflowWrap: "anywhere" }}>
-              sha256 {stored.sha256.slice(0, 4)}…{stored.sha256.slice(-4)} · {stored.anchorSignature ? "anchored" : "not yet anchored"}
+              sha256 {stored.sha256.slice(0, 4)}…{stored.sha256.slice(-4)} · {stored.anchorSignature ? "anchored" : "not yet anchored"} ·{" "}
+              <a href={`/api/receipt/${stored.id}`} target="_blank" rel="noreferrer" title={`shasum -a 256 of this file is ${stored.sha256}`}>Receipt JSON</a>
             </div>
           )}
         </div>

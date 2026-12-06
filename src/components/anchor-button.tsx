@@ -1,12 +1,14 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
-import { provider, wallet } from "@/lib/wallet-client";
+import { NoWalletError, provider, wallet } from "@/lib/wallet-client";
+import { WalletLinks } from "@/components/wallet-links";
 
 export function AnchorButton({ id, anchored }: { id: string; anchored: string | null }) {
   const addr = useSyncExternalStore(wallet.subscribe, wallet.get, () => null);
   const [sig, setSig] = useState<string | null>(anchored);
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
+  const [links, setLinks] = useState<NoWalletError["links"]>([]);
 
   if (sig) {
     return (
@@ -19,6 +21,7 @@ export function AnchorButton({ id, anchored }: { id: string; anchored: string | 
   async function anchor() {
     setState("busy");
     setMsg(null);
+    setLinks([]);
     try {
       const from = addr ?? (await wallet.connect());
       const prep = (await (await fetch(`/api/anchor?id=${id}`)).json()) as { memo?: string; program?: string; blockhash?: string; anchored?: string; error?: string };
@@ -44,6 +47,7 @@ export function AnchorButton({ id, anchored }: { id: string; anchored: string | 
     } catch (e) {
       setState("error");
       setMsg((e as Error).message);
+      if (e instanceof NoWalletError) setLinks(e.links);
       return;
     }
   }
@@ -53,7 +57,7 @@ export function AnchorButton({ id, anchored }: { id: string; anchored: string | 
       <button type="button" className="cta lift" onClick={anchor} disabled={state === "busy"} title="Costs one Solana network fee (about 0.000005 SOL)">
         {state === "busy" ? "Publishing…" : addr ? "Publish receipt" : "Connect wallet and publish"}
       </button>
-      {msg && <span role="status" style={{ fontSize: 13, color: state === "error" ? "var(--did)" : "var(--mute)", maxWidth: 260 }}>{msg}</span>}
+      {msg && <span role="status" style={{ fontSize: 13, color: state === "error" ? "var(--did)" : "var(--mute)", maxWidth: 260 }}>{msg}<WalletLinks links={links} /></span>}
     </span>
   );
 }
