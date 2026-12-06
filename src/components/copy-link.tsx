@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export function CopyLink({ path, label = "Copy link" }: { path: string; label?: string }) {
+export function CopyLink({ path, label = "Copy link", style }: { path: string; label?: string; style?: React.CSSProperties }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -15,7 +15,7 @@ export function CopyLink({ path, label = "Copy link" }: { path: string; label?: 
           /* clipboard blocked: nothing to do */
         }
       }}
-      style={{ minHeight: 48, padding: "0 20px", borderRadius: 10, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", font: "600 15px var(--font-inter), sans-serif", cursor: "pointer" }}
+      style={{ minHeight: 48, padding: "0 20px", borderRadius: 10, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", font: "600 15px var(--font-inter), sans-serif", cursor: "pointer", ...style }}
     >
       <span role="status">{done ? "Copied" : label}</span>
     </button>

@@ -35,7 +35,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .rise { animation: rise 0.9s var(--e) both; animation-delay: var(--d, 0s); }
-.grow { transform-origin: left center; animation: grow 1.1s var(--e) both; animation-delay: var(--d, 0.3s); }
+/* Tailwind also ships a `grow` utility (flex-grow: 1); these bars must keep their width. */
+.grow { transform-origin: left center; animation: grow 1.1s var(--e) both; animation-delay: var(--d, 0.3s); flex-grow: 0; }
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
 .w > span { display: inline-block; animation: mask 1s var(--e) both; animation-delay: var(--d, 0s); }
 .draw { stroke-dasharray: 1; animation: draw 1.8s var(--e) 0.3s both; }
@@ -61,7 +62,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 @keyframes fromL { from { opacity: 0; transform: translateX(-160px) rotate(-2.5deg); } to { opacity: 1; transform: none; } }
 .wipe { animation: wipe 1.6s var(--e) 0.4s both; }
 .pop { animation: pop 0.6s var(--e) both; animation-delay: var(--d, 1.6s); transform-box: fill-box; }
-.grow-r { transform-origin: right center; animation: grow 1.1s var(--e) both; animation-delay: var(--d, 0.3s); }
+.grow-r { transform-origin: right center; animation: grow 1.1s var(--e) both; animation-delay: var(--d, 0.3s); flex-grow: 0; }
 /* Odometer: each digit is a column 0-9 that rolls to its value */
 .odo { display: inline-flex; }
 .odc { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: -0.12em; }
