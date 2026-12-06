@@ -57,8 +57,12 @@ function NavLinks({ path }: { path: string | null }) {
     <>
         {nav.map((n) => {
           const on = path != null && (n.href === "/" ? path === "/" || path.startsWith("/receipt") || path.startsWith("/r/") : path.startsWith(n.href));
+          // Each board draws its active tab a little differently: the story keeps it quiet
+          // (ink, no fill), scorecards fill with --line, the rest with --soft.
+          const story = path != null && /^\/r\/[^/]+\/story/.test(path);
+          const fill = !on || story ? "transparent" : n.href === "/scorecards" ? "var(--line)" : "var(--soft)";
           return (
-            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} style={{ padding: "10px 14px", borderRadius: 8, textDecoration: "none", color: on ? "var(--ink)" : "var(--mute)", fontWeight: on ? 600 : 400, background: on ? "var(--soft)" : "transparent" }}>
+            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} style={{ padding: "10px 14px", borderRadius: 8, textDecoration: "none", color: on ? "var(--ink)" : "var(--mute)", fontWeight: on && !story ? 600 : 400, background: fill }}>
               {n.label}
             </Link>
           );

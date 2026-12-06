@@ -48,8 +48,8 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
           </div>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <CopyLink path={`/scorecards/${inf.handle}`} label="Share scorecard" />
-          <Link href="/" className="cta">Check a new call <span className="ar" aria-hidden="true">→</span></Link>
+          <CopyLink path={`/scorecards/${inf.handle}`} label="Share scorecard" style={{ minHeight: 44, padding: "0 16px", border: "1px solid var(--ink)" }} />
+          <Link href="/" className="cta" style={{ minHeight: 44, padding: "0 16px", font: "700 16px var(--font-inter), sans-serif" }}>Check a new call <span className="ar" aria-hidden="true">→</span></Link>
         </div>
       </section>
 

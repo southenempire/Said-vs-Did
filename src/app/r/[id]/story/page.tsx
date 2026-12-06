@@ -49,7 +49,7 @@ function buildSteps(r: StoredReceipt): Step[] {
     steps.push({
       at: hm(first.ts), color: "var(--said)", title: "They buy.",
       text: <>A wallet linked to {who} buys {fmtAmount(amt)} {sym}{i.avgEntryUsd ? <> at {fmtUsd(i.avgEntryUsd)}</> : null}, {fmtRel(T - first.ts).replace("+", "")} before the post.</>,
-      facts: [["First buy", fmtRel(first.ts - T)], ["Buys before the post", buys.length], ["Wallet", short(first.wallet)]],
+      facts: [],
       visual: { kind: "chart", upTo: buys[buys.length - 1].ts + 60_000 },
     });
   } else {
@@ -62,11 +62,15 @@ function buildSteps(r: StoredReceipt): Step[] {
   }
 
   const source = r.call?.time_source === "x_snowflake" ? "the post ID" : r.call?.time_source === "telegram" ? "the Telegram post" : "the time entered";
+  const postUrl = r.call?.post_url?.startsWith("http") ? r.call.post_url : null;
+  const postId = r.call?.time_source === "x_snowflake" ? postUrl?.match(/status\/(\d+)/)?.[1] ?? null : null;
+  const readFrom = postId ? `post ID ${postId}` : r.call?.time_source === "telegram" ? "Telegram post" : "time as entered";
   steps.push({
     at: hms(T), color: "var(--ink)", title: "They post.",
     text: <>{quote ? <>&ldquo;{quote.slice(0, 160)}&rdquo; </> : <>{who} calls {sym}. </>}The exact time comes from {source}.</>,
     facts: [
       ["Posted", `${hms(T)} UTC`],
+      ["Read from", postUrl ? <a key="src" href={postUrl} target="_blank" rel="noreferrer">{readFrom}</a> : readFrom],
       ["Price at post", fmtUsd(b.receipt.callPriceUsd)],
       ["Their entry vs post", i.entryVsCallPct == null ? "no entry" : `${fmtPct(Math.abs(i.entryVsCallPct), false)} ${i.entryVsCallPct < 0 ? "below" : "above"}`],
     ],
@@ -89,9 +93,12 @@ function buildSteps(r: StoredReceipt): Step[] {
       const last = in24[in24.length - 1];
       steps.push({
         at: hm(last.ts), color: "var(--did)", title: "They sell again.",
-        text: <>{fmtPct(i.soldPct.h24, false)} of the position is gone {fmtRel(last.ts - T).replace("+", "")} after {quote ? <>&ldquo;{quote.slice(0, 60)}{quote.length > 60 ? "…" : ""}&rdquo;</> : "the post"}.</>,
+        // A share of the position only means something if they held some at the post.
+        text: i.positionAtCall > 0
+          ? <>{fmtPct(i.soldPct.h24, false)} of the position is gone {fmtRel(last.ts - T).replace("+", "")} after {quote ? <>&ldquo;{quote.slice(0, 60)}{quote.length > 60 ? "…" : ""}&rdquo;</> : "the post"}.</>
+          : <>{fmtAmount(in24.reduce((n, x) => n + x.tokenAmount, 0))} {sym} has gone out in {in24.length} sells by {fmtRel(last.ts - T).replace("+", "")} after {quote ? <>&ldquo;{quote.slice(0, 60)}{quote.length > 60 ? "…" : ""}&rdquo;</> : "the post"}.</>,
         facts: [["Side", "Sell"], ["Amount", `${fmtAmount(last.tokenAmount)} ${sym}`], ["Time after post", fmtRel(last.ts - T)], ["Wallet", short(last.wallet)]],
-        bar: { label: "Position sold since the post", v: Math.min(100, i.soldPct.h24) },
+        bar: i.positionAtCall > 0 ? { label: "Position sold since the post", v: Math.min(100, i.soldPct.h24) } : undefined,
         visual: { kind: "chart", upTo: last.ts + 60_000, strike: quote ? `“${quote.slice(0, 48)}${quote.length > 48 ? "…" : ""}”` : undefined },
       });
     }
@@ -144,7 +151,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
           <Words text="What they said, then what they did." start={0.12} step={0.07} />
         </h1>
         <p className="rise" style={{ ["--d" as string]: ".7s", margin: "22px 0 0", fontSize: 19, color: "var(--mute)", maxWidth: 560 }}>
-          Scroll to replay the call minute by minute, from their wallet&apos;s first move to where a follower ended up.
+          Scroll to replay the call minute by minute, from their wallet&apos;s first {b.swaps.some((x) => x.side === "buy" && x.ts < b.calledAt) ? "buy" : "move"} to where a follower ended up.
         </p>
       </section>
 
@@ -158,7 +165,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
                 <div style={{ font: `600 15px ${mono}`, color: s.color }}>{s.at}</div>
                 <h2 className="display" style={{ margin: 0, fontSize: 44, lineHeight: 1.05, fontWeight: 700, letterSpacing: "-0.02em" }}>{s.title}</h2>
                 <p style={{ margin: 0, fontSize: 18, color: "var(--mute)", maxWidth: 420 }}>{s.text}</p>
-                <div className="lift" style={{ marginTop: 14, maxWidth: 440, background: "var(--page)", border: "1px solid var(--line)", borderRadius: 14, padding: "6px 16px 10px", fontSize: 14 }}>
+                {(s.facts.length > 0 || s.bar) && <div className="lift" style={{ marginTop: 14, maxWidth: 440, background: "var(--page)", border: "1px solid var(--line)", borderRadius: 14, padding: "6px 16px 10px", fontSize: 14 }}>
                   {s.facts.map(([label, v]) => (
                     <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "7px 0", borderTop: "1px solid var(--line)" }}>
                       <span style={{ color: "var(--mute)" }}>{label}</span>
@@ -171,7 +178,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
                       <div style={{ height: 8, background: "var(--line)", borderRadius: 4, marginTop: 6, overflow: "hidden" }}><div style={{ width: `${s.bar.v}%`, height: "100%", background: "var(--did)" }} /></div>
                     </div>
                   )}
-                </div>
+                </div>}
               </div>
               <div className={flip ? "from-l" : "from-r"} style={{ flex: "1.5 1 460px", minWidth: 0 }}>
                 {s.visual.kind === "post" ? (
@@ -189,7 +196,6 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 22 }}>
                       <span style={{ padding: "8px 12px", borderRadius: 999, background: "var(--inv)", color: "var(--inv-ink)", font: `13px ${mono}` }}>{hms(b.calledAt)} UTC</span>
                       <span style={{ padding: "8px 12px", borderRadius: 999, border: "1px solid var(--line)", font: `13px ${mono}`, color: "var(--mute)" }}>price {fmtUsd(b.receipt.callPriceUsd)}</span>
-                      {r.call?.post_url?.startsWith("http") && <a href={r.call.post_url} target="_blank" rel="noreferrer" style={{ padding: "8px 12px", fontSize: 13 }}>Open the post</a>}
                     </div>
                   </div>
                 ) : (
@@ -197,7 +203,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 12, font: `13px ${mono}`, color: "var(--mute)" }}><span>${b.token.symbol} · {b.pool?.name}</span><span>{s.at}</span></div>
                     {s.visual.strike && (
                       <p className="display" style={{ margin: "0 0 14px", fontWeight: 500, fontSize: 20, lineHeight: 1.3 }}>
-                        <span style={{ position: "relative" }}>{s.visual.strike}<span className="strike" aria-hidden="true" style={{ position: "absolute", left: -4, right: -4, top: "52%", height: 4, borderRadius: 2, background: "var(--did)", transform: "rotate(-2deg)" }} /></span>
+                        <span style={{ position: "relative", whiteSpace: "nowrap" }}>{s.visual.strike}<span className="strike" aria-hidden="true" style={{ position: "absolute", left: -4, right: -4, top: "52%", height: 4, borderRadius: 2, background: "var(--did)", transform: "rotate(-2deg)" }} /></span>
                       </p>
                     )}
                     {s.visual.big && (
@@ -224,7 +230,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
         </p>
         <div className="reveal" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 40 }}>
           <Link href={`/r/${r.id}`} className="cta lift" style={{ minHeight: 56, padding: "0 24px", borderRadius: 12, fontSize: 18 }}>See the full receipt <span className="ar" aria-hidden="true">→</span></Link>
-          <a href={`/api/og?id=${r.id}`} target="_blank" rel="noreferrer" className="btn-line" style={{ minHeight: 56, padding: "0 24px", borderRadius: 12 }}>Share the card <span className="ar" aria-hidden="true">→</span></a>
+          <a href={`/api/og?id=${r.id}`} target="_blank" rel="noreferrer" className="btn-line" style={{ minHeight: 56, padding: "0 24px", borderRadius: 12, background: "transparent", fontSize: 16 }}>Share the card <span className="ar" aria-hidden="true">→</span></a>
         </div>
       </section>
     </>
