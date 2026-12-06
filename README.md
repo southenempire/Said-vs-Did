@@ -2,6 +2,10 @@
 
 Paste an influencer's Solana token call. Said vs Did shows what that person's **publicly disclosed wallets** did around the call, and how a follower who bought on the call would have done. Every receipt can be anchored on Solana with a Memo transaction.
 
+**Live app:** https://said-vs-did-tau.vercel.app
+
+![Check a call](docs/screenshots/home.png)
+
 Built for **Long Tail: a CoinGecko API × Superteam Solana hackathon** (1–15 December 2026), Analytics, Data & Media track.
 
 > **Built from 1 Dec 2026.** Everything in this repository was written during the hackathon, starting 6 Dec 2026. See [What's new](#whats-new-during-the-hackathon).
@@ -15,6 +19,12 @@ Built for **Long Tail: a CoinGecko API × Superteam Solana hackathon** (1–15 D
 5. **Scorecards and leaderboard** across every influencer's calls.
 6. **Anchoring:** the receipt's SHA-256 goes into a Solana Memo signed by the user's wallet.
 
+## Screenshots
+
+| Receipt | Scorecard |
+| --- | --- |
+| ![Receipt](docs/screenshots/receipt.png) | ![Scorecard](docs/screenshots/scorecard.png) |
+
 ## How CoinGecko API is used
 
 All calls go through one server-side client, `src/lib/coingecko.ts`, using the Pro base URL `https://pro-api.coingecko.com/api/v3` and the `x-cg-pro-api-key` header. Responses are cached.
@@ -27,7 +37,7 @@ All calls go through one server-side client, `src/lib/coingecko.ts`, using the P
 | `/onchain/networks/solana/pools/{pool}/trades?trading_period=30d` | The influencer's own trades, matched on `tx_from_address` |
 | `/onchain/simple/networks/solana/token_price/{mints}` | "Now" return for followers |
 
-"Data by CoinGecko" is shown on every chart, card and page.
+Attribution follows the CoinGecko attribution guide: "Data provided by [CoinGecko](https://www.coingecko.com/en/api)", linked, is shown beside every chart, table and stat that uses CoinGecko data, in the site footer, and on the share card image.
 
 ## How Solana is used
 

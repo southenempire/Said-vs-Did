@@ -4,6 +4,7 @@ import { CallForm } from "@/components/call-form";
 import { Words } from "@/components/odo";
 import { listLatestReceipts } from "@/lib/db";
 import { fmtPct, short } from "@/lib/format";
+import { CgCredit } from "@/components/cg-credit";
 
 const why = "Every call leaves a trail onchain. We read the trail back to you, minute by minute, with the receipts.".split(" ");
 const steps = [
@@ -25,7 +26,7 @@ export default function Home() {
       <CallForm />
       <section aria-labelledby="how" style={{ marginTop: 56 }}>
         <h2 id="how" className="display" style={{ margin: "0 0 18px", fontSize: 22, fontWeight: 700 }}>What happens when you paste</h2>
-        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
+        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 16 }}>
           {steps.map((s, i) => (
             <li key={s.t} className="rise" style={{ ["--d" as string]: `${0.4 + i * 0.08}s`, borderTop: `3px solid ${s.c}`, paddingTop: 14 }}>
               <strong style={{ display: "block", fontSize: 16 }}>{s.t}</strong>
@@ -44,7 +45,7 @@ export default function Home() {
       <section aria-labelledby="recent" style={{ marginTop: 56 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
           <h2 id="recent" className="display" style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Latest receipts</h2>
-          <span style={{ fontSize: 13, color: "var(--mute)" }}>Data by CoinGecko</span>
+          <span style={{ fontSize: 13, color: "var(--mute)" }}><CgCredit /></span>
         </div>
         <Suspense fallback={<p style={{ color: "var(--mute)", margin: 0 }}>Loading…</p>}>
           <Latest />

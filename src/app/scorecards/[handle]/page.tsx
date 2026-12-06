@@ -7,6 +7,7 @@ import { fmtDate, fmtMin, initials } from "@/lib/stats-format";
 import { ReportWallet } from "@/components/report-wallet";
 import { CopyLink } from "@/components/copy-link";
 import { Odo } from "@/components/odo";
+import { CgCredit } from "@/components/cg-credit";
 
 // Influencer scorecard (Scorecard.dc.html).
 export default function ScorecardPage({ params }: PageProps<"/scorecards/[handle]">) {
@@ -67,8 +68,8 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
 
       <section aria-labelledby="calls-h" className="rise panel" style={{ ["--d" as string]: ".4s" }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, alignItems: "baseline", marginBottom: 12 }}>
-          <h2 id="calls-h" className="h2">Latest {latest.length || ""} calls, follower return at 24h</h2>
-          <span style={{ fontSize: 13, color: "var(--mute)" }}>Data by CoinGecko</span>
+          <h2 id="calls-h" className="h2">{latest.length === 1 ? "Latest call" : `Latest ${latest.length} calls`}, follower return at 24h</h2>
+          <span style={{ fontSize: 13, color: "var(--mute)" }}><CgCredit /></span>
         </div>
         {latest.length === 0 ? (
           <p style={{ margin: 0, color: "var(--mute)" }}>No receipts with sourced wallets yet.</p>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listStats, type InfluencerStats } from "@/lib/db";
 import { fmtPct } from "@/lib/format";
 import { Words } from "@/components/odo";
+import { CgCredit } from "@/components/cg-credit";
 
 // Leaderboard (Leaderboard.dc.html).
 const SORTS = [
@@ -106,7 +107,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 12, fontSize: 13, color: "var(--mute)" }}>
         <span>Only wallets with a public source are counted · newest receipt per call</span>
-        <span>Data by CoinGecko · Wallet history via Helius</span>
+        <CgCredit suffix="wallet history via Helius" />
       </div>
     </>
   );

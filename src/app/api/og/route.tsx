@@ -73,7 +73,7 @@ export async function GET(req: Request) {
               ))}
             </div>
           </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", fontSize: 16 }}>Data by CoinGecko</div>
+          <div style={{ display: "flex", justifyContent: "flex-end", fontSize: 16 }}>Data provided by CoinGecko</div>
         </div>
       </div>
     ),

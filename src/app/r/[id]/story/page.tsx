@@ -6,6 +6,7 @@ import { fmtAmount, fmtPct, fmtRel, fmtUsd, short } from "@/lib/format";
 import { ReceiptChart } from "@/components/receipt-chart";
 import { Words } from "@/components/odo";
 import { initials } from "@/lib/stats-format";
+import { CgCredit } from "@/components/cg-credit";
 
 // Receipt story (ReceiptStory.dc.html): the stored receipt replayed step by step as
 // you scroll. Text rises in, and the picture for each step slides in from alternating
@@ -214,7 +215,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
             </div>
           );
         })}
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, color: "var(--mute)" }}><span>Wallet history by Helius</span><span>Data by CoinGecko</span></div>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, color: "var(--mute)" }}><span>Wallet history by Helius</span><CgCredit /></div>
       </section>
 
       <section style={{ maxWidth: 1160, margin: "0 auto", padding: "120px max(5vw,16px)" }}>

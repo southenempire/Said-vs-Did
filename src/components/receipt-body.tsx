@@ -7,6 +7,7 @@ import { AnchorButton } from "@/components/anchor-button";
 import { CopyLink } from "@/components/copy-link";
 import { Odo } from "@/components/odo";
 import { initials } from "@/lib/stats-format";
+import { CgCredit } from "@/components/cg-credit";
 
 // The full receipt (Receipt.dc.html), shared by /receipt (fresh) and /r/[id] (stored).
 export type StoredMeta = { id: string; sha256: string; anchorSignature: string | null; computedAt: string };
@@ -85,7 +86,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
         <ReceiptChart chart={b.chart} swaps={b.swaps} calledAt={b.calledAt} />
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 8, fontSize: 13, color: "var(--mute)" }}>
           <span>{b.pool?.name ?? "Top pool"} · {b.coverage.heliusComplete ? "full wallet history in window" : "busy wallet: history read up to 2,000 transactions"}</span>
-          <span>Data by CoinGecko · onchain pool trades and OHLCV</span>
+          <CgCredit suffix="onchain pool trades and OHLCV" />
         </div>
       </section>
 

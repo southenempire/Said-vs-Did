@@ -84,7 +84,7 @@ export function CallForm() {
             <input id="when" className="field" type="datetime-local" required value={when} onChange={(e) => { setWhen(e.target.value); setIngest(null); }} style={{ flex: "1 1 200px", minHeight: 56 }} />
           </>
         )}
-        <button type="submit" className="cta lift" disabled={busy} style={{ flex: "1 1 180px", minHeight: 56, fontSize: 17 }}>{busy ? "Reading the chain…" : <>Get the receipt <span className="ar" aria-hidden="true">→</span></>}</button>
+        <button type="submit" className="cta lift" disabled={busy} style={{ flex: "0 0 auto", minHeight: 56, fontSize: 17, whiteSpace: "nowrap", padding: "0 26px" }}>{busy ? "Reading the chain…" : <>Get the receipt <span className="ar" aria-hidden="true">→</span></>}</button>
       </div>
       {(needWallets || wallets) && (
         <div style={{ marginTop: 12 }}>
