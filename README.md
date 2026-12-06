@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Said vs Did
 
-## Getting Started
+Paste an influencer's Solana token call. Said vs Did shows what that person's **publicly disclosed wallets** did around the call, and how a follower who bought on the call would have done. Every receipt can be anchored on Solana with a Memo transaction.
 
-First, run the development server:
+Built for **Long Tail: a CoinGecko API × Superteam Solana hackathon** (1–15 December 2026), Analytics, Data & Media track.
+
+> **Built from 1 Dec 2026.** Everything in this repository was written during the hackathon, starting 6 Dec 2026. See [What's new](#whats-new-during-the-hackathon).
+
+## What it does
+
+1. **Paste a call:** an X post link, a public Telegram post link, or a contract address plus a handle.
+2. **Call time:** decoded exactly from the X post ID, a Snowflake: `(id >> 22) + 1288834974657` ms. Telegram uses the post's `datetime`. No X login or API needed.
+3. **Token:** Solana mints in the post are confirmed on CoinGecko. A lone `$CASHTAG` asks the user to pick; nothing is guessed.
+4. **Receipt:** entry before the call, sells within 1h / 24h / 7d, a follower's return at 1h / 24h / 7d / now, maximum drawdown, and a one-line verdict that states facts only.
+5. **Scorecards and leaderboard** across every influencer's calls.
+6. **Anchoring:** the receipt's SHA-256 goes into a Solana Memo signed by the user's wallet.
+
+## How CoinGecko API is used
+
+All calls go through one server-side client, `src/lib/coingecko.ts`, using the Pro base URL `https://pro-api.coingecko.com/api/v3` and the `x-cg-pro-api-key` header. Responses are cached.
+
+| Endpoint | Used for |
+| --- | --- |
+| `/onchain/networks/solana/tokens/{mint}?include=top_pools` | Confirm a mint, pick the deepest pool |
+| `/onchain/networks/solana/tokens/{mint}/info` | Name and image for the card |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/minute` | Price path around the call |
+| `/onchain/networks/solana/pools/{pool}/trades?trading_period=30d` | The influencer's own trades, matched on `tx_from_address` |
+| `/onchain/simple/networks/solana/token_price/{mints}` | "Now" return for followers |
+
+"Data by CoinGecko" is shown on every chart, card and page.
+
+## How Solana is used
+
+- Wallet swap history from Helius Enhanced Transactions for calls older than 30 days, and as a cross-check.
+- Receipts are anchored with the Memo program (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`), memo `svd:v1:<receipt_id>:<sha256>`, signed by the user's own wallet. Anyone can re-hash the public receipt JSON and compare.
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/southenempire/said-vs-did
+cd said-vs-did
+npm install
+cp .env.example .env   # then fill in the keys
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Check the CoinGecko key works: `curl localhost:3000/api/health`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Keys are read only on the server (`src/lib/env.ts` imports `server-only`). None use the `NEXT_PUBLIC_` prefix, and `.env` is gitignored.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test         # engine and ingest unit tests
+npm run typecheck
+npm run lint
+```
 
-## Learn More
+## API
 
-To learn more about Next.js, take a look at the following resources:
+| Route | What it does |
+| --- | --- |
+| `GET /api/health` | Pings CoinGecko with the server key |
+| `GET /api/token/{mint}` | Confirms a mint on CoinGecko and lists its pools |
+| `POST /api/ingest` | `{ url }` or `{ mint, handle, calledAt }` → call time, post text, confirmed tokens, and what is still needed from the user |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Rules the app keeps
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Only wallets with a public source are used, and the source is shown on every receipt and scorecard.
+- Verdicts state facts ("Bought 3h before calling · Sold 62% within 1h"), never labels.
+- Wrong-wallet reports are one click away wherever a wallet is shown.
 
-## Deploy on Vercel
+## What's new during the hackathon
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Everything. Log of work, newest first:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **6 Dec 2026:** Next.js app scaffold; server-only CoinGecko Onchain client with caching; post ingestion (X Snowflake time, oEmbed text, Telegram time, mint and cashtag extraction); matching engine (entry, sells, follower returns, drawdown, verdict, scorecard) with unit tests; `/api/health`, `/api/token/{mint}`, `/api/ingest`.

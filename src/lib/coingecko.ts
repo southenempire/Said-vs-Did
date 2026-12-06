@@ -1,0 +1,155 @@
+import "server-only";
+import { env } from "./env";
+
+// Server-side CoinGecko Onchain client. The key is sent only from here, as the
+// x-cg-pro-api-key header. Responses are cached so the demo never pays for the
+// same call twice; the in-memory cache is replaced by Supabase cg_cache later.
+
+type CacheEntry = { body: unknown; fetchedAt: number; ttlS: number };
+const memCache = new Map<string, CacheEntry>();
+
+export class CoinGeckoError extends Error {
+  constructor(public status: number, public path: string, message: string) {
+    super(message);
+  }
+}
+
+export async function cgGet<T>(
+  path: string,
+  params: Record<string, string | number | undefined> = {},
+  ttlS = 60,
+): Promise<T> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined) qs.set(k, String(v));
+  const key = qs.size ? `${path}?${qs}` : path;
+
+  const hit = memCache.get(key);
+  if (hit && Date.now() - hit.fetchedAt < hit.ttlS * 1000) return hit.body as T;
+
+  const res = await fetch(`${env.coingeckoBase()}${key}`, {
+    headers: { "x-cg-pro-api-key": env.coingeckoKey(), accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new CoinGeckoError(res.status, path, `CoinGecko ${res.status} on ${path}: ${text.slice(0, 200)}`);
+  }
+  const body = (await res.json()) as T;
+  memCache.set(key, { body, fetchedAt: Date.now(), ttlS });
+  return body;
+}
+
+// ---- Typed wrappers for the endpoints in the build plan ----
+
+export type Pool = {
+  id: string; // e.g. "solana_<address>"
+  address: string;
+  name: string;
+  dex: string | null;
+  reserveUsd: number;
+  baseTokenAddress: string;
+  quoteTokenAddress: string;
+};
+
+type JsonApi<A> = { data: { id: string; type: string; attributes: A; relationships?: Record<string, { data: { id: string } | null }> } };
+
+export async function getTokenWithPools(mint: string) {
+  type TokenAttrs = { address: string; name: string; symbol: string; decimals: number; image_url?: string; price_usd?: string };
+  type PoolAttrs = { address: string; name: string; reserve_in_usd?: string };
+  const r = await cgGet<
+    JsonApi<TokenAttrs> & {
+      included?: { id: string; type: string; attributes: PoolAttrs; relationships?: Record<string, { data: { id: string } | null }> }[];
+    }
+  >(`/onchain/networks/solana/tokens/${mint}`, { include: "top_pools" }, 300);
+
+  const pools: Pool[] = (r.included ?? [])
+    .filter((x) => x.type === "pool")
+    .map((p) => ({
+      id: p.id,
+      address: p.attributes.address,
+      name: p.attributes.name,
+      dex: p.relationships?.dex?.data?.id ?? null,
+      reserveUsd: Number(p.attributes.reserve_in_usd ?? 0),
+      baseTokenAddress: stripNet(p.relationships?.base_token?.data?.id),
+      quoteTokenAddress: stripNet(p.relationships?.quote_token?.data?.id),
+    }))
+    .sort((a, b) => b.reserveUsd - a.reserveUsd);
+
+  return { token: r.data.attributes, pools };
+}
+
+export async function getTokenInfo(mint: string) {
+  return cgGet<JsonApi<Record<string, unknown>>>(`/onchain/networks/solana/tokens/${mint}/info`, {}, 3600);
+}
+
+/** Candle: [unix seconds, open, high, low, close, volume] in USD. */
+export type Candle = [number, number, number, number, number, number];
+
+export async function getOhlcv(
+  pool: string,
+  opts: { timeframe?: "minute" | "hour" | "day" | "second"; aggregate?: number; beforeTs?: number; limit?: number; token?: string } = {},
+): Promise<Candle[]> {
+  const { timeframe = "minute", aggregate = 1, beforeTs, limit = 1000, token } = opts;
+  const r = await cgGet<{ data: { attributes: { ohlcv_list: Candle[] } } }>(
+    `/onchain/networks/solana/pools/${pool}/ohlcv/${timeframe}`,
+    { aggregate, before_timestamp: beforeTs, limit, currency: "usd", token },
+    // Candles fully in the past never change: cache them for a day.
+    beforeTs && beforeTs < Date.now() / 1000 - 3600 ? 86400 : 60,
+  );
+  return [...r.data.attributes.ohlcv_list].sort((a, b) => a[0] - b[0]);
+}
+
+export type PoolTrade = {
+  txHash: string;
+  from: string; // tx_from_address: the wallet that sent the swap
+  kind: "buy" | "sell";
+  ts: number; // unix ms
+  fromTokenAddress: string;
+  toTokenAddress: string;
+  fromAmount: number;
+  toAmount: number;
+  priceUsd: number; // USD price of the called token in this trade
+  volumeUsd: number;
+};
+
+export async function getPoolTrades(pool: string, tokenAddress: string, tradingPeriod = "30d"): Promise<PoolTrade[]> {
+  type T = {
+    tx_hash: string; tx_from_address: string; kind: "buy" | "sell"; block_timestamp: string;
+    from_token_address: string; to_token_address: string; from_token_amount: string; to_token_amount: string;
+    price_from_in_usd: string; price_to_in_usd: string; volume_in_usd: string;
+  };
+  const r = await cgGet<{ data: { attributes: T }[] }>(
+    `/onchain/networks/solana/pools/${pool}/trades`,
+    { trading_period: tradingPeriod, token: tokenAddress },
+    120,
+  );
+  return r.data.map(({ attributes: a }) => ({
+    txHash: a.tx_hash,
+    from: a.tx_from_address,
+    kind: a.kind,
+    ts: Date.parse(a.block_timestamp),
+    fromTokenAddress: a.from_token_address,
+    toTokenAddress: a.to_token_address,
+    fromAmount: Number(a.from_token_amount),
+    toAmount: Number(a.to_token_amount),
+    priceUsd: Number(a.kind === "buy" ? a.price_to_in_usd : a.price_from_in_usd),
+    volumeUsd: Number(a.volume_in_usd),
+  }));
+}
+
+export async function getTokenPrices(mints: string[]): Promise<Record<string, number>> {
+  const r = await cgGet<{ data: { attributes: { token_prices: Record<string, string> } } }>(
+    `/onchain/simple/networks/solana/token_price/${mints.join(",")}`,
+    {},
+    30,
+  );
+  return Object.fromEntries(Object.entries(r.data.attributes.token_prices).map(([k, v]) => [k, Number(v)]));
+}
+
+export async function ping() {
+  return cgGet<{ gecko_says: string }>("/ping", {}, 0);
+}
+
+function stripNet(id: string | undefined): string {
+  return id ? id.replace(/^solana_/, "") : "";
+}
