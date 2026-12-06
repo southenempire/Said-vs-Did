@@ -3,29 +3,40 @@ import { connection } from "next/server";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { computeReceipt } from "@/lib/receipt";
+import { getReceipt } from "@/lib/db";
 
 // Space Grotesk Bold (SIL OFL), shipped with the route so the card matches the site.
 const grotesk = readFile(join(process.cwd(), "src/app/api/og/fonts/SpaceGrotesk-Bold.ttf"));
 
 // 1200×630 share card for X: SAID on the left, DID on the right, as in ShareCard.dc.html.
-// Query: same as /receipt (mint, t, w, h).
+// Query: ?id=<stored receipt id>, or the same as /receipt (mint, t, w, h).
 export async function GET(req: Request) {
   await connection();
   const sp = new URL(req.url).searchParams;
-  const mint = sp.get("mint") ?? "";
-  const T = Date.parse(sp.get("t") ?? "");
-  const wallets = (sp.get("w") ?? "").split(",").filter(Boolean).slice(0, 10);
-  const handle = sp.get("h");
-  if (!mint || Number.isNaN(T) || !wallets.length) return new Response("Missing mint, t or w", { status: 400 });
-
+  const id = sp.get("id");
+  let T = Date.parse(sp.get("t") ?? "");
+  let handle = sp.get("h");
   let symbol = "?";
   let did: string[] = ["Receipt unavailable"];
-  try {
-    const b = await computeReceipt({ mint, calledAt: T, wallets });
-    symbol = b.token.symbol;
-    did = b.receipt.verdict.split(" · ");
-  } catch {
-    /* render the card with the fallback line rather than a broken image */
+
+  if (id) {
+    const stored = await getReceipt(id).catch(() => null);
+    if (!stored) return new Response("Unknown receipt", { status: 404 });
+    T = stored.body.calledAt;
+    handle = stored.call?.handle ?? null;
+    symbol = stored.body.token.symbol;
+    did = stored.body.receipt.verdict.split(" · ");
+  } else {
+    const mint = sp.get("mint") ?? "";
+    const wallets = (sp.get("w") ?? "").split(",").filter(Boolean).slice(0, 10);
+    if (!mint || Number.isNaN(T) || !wallets.length) return new Response("Missing id, or mint, t and w", { status: 400 });
+    try {
+      const b = await computeReceipt({ mint, calledAt: T, wallets });
+      symbol = b.token.symbol;
+      did = b.receipt.verdict.split(" · ");
+    } catch {
+      /* render the card with the fallback line rather than a broken image */
+    }
   }
   const when = new Date(T).toISOString().slice(0, 16).replace("T", " · ") + " UTC";
 

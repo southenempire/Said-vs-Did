@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { ConnectWallet } from "./connect-wallet";
 
 function subscribe(cb: () => void) {
   const o = new MutationObserver(cb);
@@ -21,6 +22,7 @@ export function SiteHeader() {
   const nav = [
     { href: "/", label: "Check a call" },
     { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/scorecards", label: "Scorecards" },
   ];
   return (
     <header className="hdr" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "18px max(5vw,16px)", borderBottom: "1px solid var(--line)" }}>
@@ -30,7 +32,7 @@ export function SiteHeader() {
       </Link>
       <nav aria-label="Main" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
         {nav.map((n) => {
-          const on = n.href === "/" ? path === "/" || path.startsWith("/receipt") : path.startsWith(n.href);
+          const on = n.href === "/" ? path === "/" || path.startsWith("/receipt") || path.startsWith("/r/") : path.startsWith(n.href);
           return (
             <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} style={{ padding: "10px 14px", borderRadius: 8, textDecoration: "none", color: on ? "var(--ink)" : "var(--mute)", fontWeight: on ? 600 : 400, background: on ? "var(--soft)" : "transparent" }}>
               {n.label}
@@ -44,6 +46,7 @@ export function SiteHeader() {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" /></svg>
           )}
         </button>
+        <ConnectWallet />
       </nav>
     </header>
   );

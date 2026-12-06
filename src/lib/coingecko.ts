@@ -1,9 +1,10 @@
 import "server-only";
 import { env } from "./env";
+import { cacheGet, cacheSet } from "./db";
 
 // Server-side CoinGecko Onchain client. The key is sent only from here, as the
 // x-cg-pro-api-key header. Responses are cached so the demo never pays for the
-// same call twice; the in-memory cache is replaced by Supabase cg_cache later.
+// same call twice: an in-memory cache in front of the Supabase cg_cache table.
 
 type CacheEntry = { body: unknown; fetchedAt: number; ttlS: number };
 const memCache = new Map<string, CacheEntry>();
@@ -25,6 +26,14 @@ export async function cgGet<T>(
 
   const hit = memCache.get(key);
   if (hit && Date.now() - hit.fetchedAt < hit.ttlS * 1000) return hit.body as T;
+  // Shared cache only for answers worth keeping across instances (a minute or more).
+  if (ttlS >= 60) {
+    const stored = await cacheGet<T>(key);
+    if (stored !== null) {
+      memCache.set(key, { body: stored, fetchedAt: Date.now(), ttlS: Math.min(ttlS, 60) });
+      return stored;
+    }
+  }
 
   const res = await fetch(`${env.coingeckoBase()}${key}`, {
     headers: { "x-cg-pro-api-key": env.coingeckoKey(), accept: "application/json" },
@@ -36,6 +45,7 @@ export async function cgGet<T>(
   }
   const body = (await res.json()) as T;
   memCache.set(key, { body, fetchedAt: Date.now(), ttlS });
+  if (ttlS >= 60) void cacheSet(key, body, ttlS);
   return body;
 }
 

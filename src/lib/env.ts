@@ -15,5 +15,7 @@ export const env = {
   // Optional: without these the app runs, it just doesn't store receipts.
   supabaseUrl: () => process.env.SUPABASE_URL || null,
   supabaseKey: () => process.env.SUPABASE_SERVICE_ROLE_KEY || null,
-  solanaRpc: () => process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
+  // Server-side Solana RPC: Helius when a key is set, so the key never reaches the browser.
+  solanaRpc: () =>
+    process.env.HELIUS_API_KEY ? `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}` : process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
 };
