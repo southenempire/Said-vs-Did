@@ -26,7 +26,7 @@ type ParsedTx = {
 
 /** True when `signature` is a successful transaction holding exactly this memo. */
 export async function txHasMemo(signature: string, memo: string): Promise<"ok" | "pending" | "mismatch"> {
-  const tx = await rpc<ParsedTx>("getTransaction", [signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }]);
+  const tx = await rpc<ParsedTx>("getTransaction", [signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 1 }]);
   if (!tx) return "pending";
   if (tx.meta?.err) return "mismatch";
   const found = tx.transaction.message.instructions.some((ix) => ix.programId === MEMO_PROGRAM && ix.parsed === memo);

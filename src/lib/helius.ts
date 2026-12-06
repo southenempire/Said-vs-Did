@@ -3,7 +3,7 @@ import { env } from "./env";
 import { swapsFromHelius, type HeliusTx } from "./helius-parse";
 import type { Swap } from "./engine";
 
-// Helius Enhanced Transactions: a wallet's SWAP history, newest first.
+// Helius Enhanced Transactions: a wallet's history, newest first, parsed into swaps.
 // Verified 6 Dec 2026: paging uses before-signature; gte-time / lte-time narrow the
 // window, and when a search window holds no match Helius answers with an error that
 // names the signature to continue from.
@@ -13,7 +13,8 @@ const BASE = "https://api.helius.xyz/v0";
 type HeliusPage = HeliusTx[] | { error: string };
 
 async function page(wallet: string, params: Record<string, string | number | undefined>): Promise<HeliusPage> {
-  const qs = new URLSearchParams({ "api-key": env.heliusKey(), type: "SWAP", limit: "100" });
+  // No type filter: Helius labels some DEX buys TRANSFER; the parser decides what is a trade.
+  const qs = new URLSearchParams({ "api-key": env.heliusKey(), limit: "100" });
   for (const [k, v] of Object.entries(params)) if (v !== undefined) qs.set(k, String(v));
   const res = await fetch(`${BASE}/addresses/${wallet}/transactions?${qs}`, { cache: "no-store" });
   if (!res.ok && res.status !== 404) throw new Error(`Helius ${res.status} for wallet history`);

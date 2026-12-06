@@ -71,6 +71,11 @@ describe("mergeSwaps and scorecard", () => {
     const b = s({ signature: "x", source: "helius" });
     expect(mergeSwaps([a], [b])).toEqual([a]);
   });
+  it("takes the wallet's full amount from Helius when a route splits across pools", () => {
+    const cg = s({ signature: "x", source: "coingecko", tokenAmount: 254162.8, priceUsd: 1.79e-6 });
+    const he = s({ signature: "x", source: "helius", tokenAmount: 268703.2, priceUsd: 0 });
+    expect(mergeSwaps([cg], [he])).toEqual([{ ...cg, tokenAmount: 268703.2 }]);
+  });
   it("aggregates receipts", () => {
     const base = buildReceipt({ calledAt: T, wallets: [W], swaps: [], candles: candles(), nowPriceUsd: 1, now: T + 30 * 24 * H });
     const sc = scorecard([base, base]);

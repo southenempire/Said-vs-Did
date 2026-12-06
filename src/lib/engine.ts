@@ -44,8 +44,11 @@ export function mergeSwaps(...lists: Swap[][]): Swap[] {
   const bySig = new Map<string, Swap>();
   for (const list of lists) for (const s of list) {
     const key = `${s.signature}:${s.side}`;
-    // CoinGecko first, Helius fills gaps.
-    if (!bySig.has(key)) bySig.set(key, s);
+    const prev = bySig.get(key);
+    if (!prev) bySig.set(key, s);
+    // CoinGecko sees one pool's leg of a routed swap; Helius sees the wallet's net
+    // change across all legs. Keep CoinGecko's price, take Helius's amount.
+    else if (s.source === "helius" && prev.source !== "helius") bySig.set(key, { ...prev, tokenAmount: s.tokenAmount });
   }
   return [...bySig.values()].sort((a, b) => a.ts - b.ts);
 }

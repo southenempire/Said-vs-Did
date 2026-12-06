@@ -35,7 +35,6 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
   if (!mint || Number.isNaN(T) || !wallets.length) {
     return <Problem text="This receipt link is missing the token, the call time or the wallets." />;
   }
-  if (T > Date.now()) return <Problem text="The call time is in the future. Pick the time the post went out." />;
   let b: ReceiptBundle;
   try {
     b = await computeReceipt({ mint, calledAt: T, wallets });

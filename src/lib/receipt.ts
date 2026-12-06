@@ -50,6 +50,7 @@ export async function receiptCandles(pool: string, mint: string, T: number, now 
 export async function computeReceipt(input: { mint: string; calledAt: number; wallets: string[] }): Promise<ReceiptBundle> {
   const now = Date.now();
   const { mint, calledAt: T } = input;
+  if (T > now) throw new ReceiptError(400, "The call time is in the future. Pick the time the post went out.");
   const wallets = [...new Set(input.wallets)].slice(0, MAX_WALLETS);
 
   const { token, pools } = await getTokenWithPools(mint);
