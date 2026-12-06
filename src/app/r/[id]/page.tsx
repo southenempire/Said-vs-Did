@@ -9,11 +9,11 @@ import { ReceiptBody } from "@/components/receipt-body";
 export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promise<Metadata> {
   const { id } = await params;
   const r = await getReceipt(id).catch(() => null);
-  if (!r) return { title: "Receipt · Said vs Did" };
+  if (!r) return { title: "Receipt" };
   const who = r.call?.handle ? `@${r.call.handle}` : "A caller";
   const title = `${who} called $${r.body.token.symbol}. Here is what their wallet did.`;
   return {
-    title,
+    title: { absolute: title },
     description: r.body.receipt.verdict,
     openGraph: { title, description: r.body.receipt.verdict, images: [`/api/og?id=${r.id}`] },
     twitter: { card: "summary_large_image", title, images: [`/api/og?id=${r.id}`] },

@@ -7,9 +7,15 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], weight: ["500", "700"] });
 const mono = JetBrains_Mono({ variable: "--font-mono-jb", subsets: ["latin"], weight: ["400", "600"] });
 
+const description = "They said buy. Here is what their wallet did. Onchain receipts for influencer token calls on Solana. Data provided by CoinGecko.";
+
 export const metadata: Metadata = {
-  title: "Said vs Did",
-  description: "They said buy. Here is what their wallet did. Onchain receipts for influencer token calls on Solana. Data by CoinGecko.",
+  metadataBase: new URL(process.env.SITE_URL ?? "https://said-vs-did-tau.vercel.app"),
+  title: { default: "Said vs Did", template: "%s · Said vs Did" },
+  description,
+  applicationName: "Said vs Did",
+  openGraph: { type: "website", siteName: "Said vs Did", title: "Said vs Did", description, url: "/" },
+  twitter: { card: "summary_large_image", title: "Said vs Did", description },
 };
 
 // Sets the theme class before paint so dark mode never flashes light.

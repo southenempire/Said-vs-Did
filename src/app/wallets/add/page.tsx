@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { AddWallet } from "@/components/add-wallet";
 
-export const metadata = { title: "Add a wallet · Said vs Did" };
+export const metadata = { title: "Add a wallet" };
 
 export default function AddWalletPage({ searchParams }: PageProps<"/wallets/add">) {
   return (
