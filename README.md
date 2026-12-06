@@ -61,6 +61,24 @@ npm run lint
 | `GET /api/health` | Pings CoinGecko with the server key |
 | `GET /api/token/{mint}` | Confirms a mint on CoinGecko and lists its pools |
 | `POST /api/ingest` | `{ url }` or `{ mint, handle, calledAt }` → call time, post text, confirmed tokens, and what is still needed from the user |
+| `POST /api/receipt` | `{ mint, calledAt, wallets }` → the full receipt with every swap behind it |
+| `GET /api/og?id=` | 1200×630 share card for a stored receipt |
+| `GET /api/anchor?id=` | Memo text and a fresh blockhash for anchoring |
+| `POST /api/anchor` | `{ id, signature }` → checks on-chain that the tx carries the memo, then records it |
+| `POST /api/report` | `{ address, reason, evidenceUrl? }` → queues a wrong-wallet report for review |
+
+Pages: `/` (check a call), `/receipt` (fresh receipt), `/r/{id}` (stored receipt), `/r/{id}/story` (scroll replay), `/leaderboard`, `/scorecards`, `/scorecards/{handle}`.
+
+## Storage (Supabase)
+
+Schema in `supabase/migrations/`. All access is server-side with the secret key (`SUPABASE_SERVICE_ROLE_KEY`); RLS is on with no policies and the `anon`/`authenticated` roles have no table privileges.
+
+- `influencers`, `wallets` (each with `source` + `source_url`, `disputed`), `wallet_reports`
+- `calls`, `receipts` (body, sha256, verdict, `sourced`, anchor signature)
+- `cg_cache`: CoinGecko responses shared across server instances
+- Views `influencer_receipts` (newest receipt per call, sourced wallets only) and `influencer_stats` feed the leaderboard and scorecards.
+
+To add an influencer, insert into `influencers`, then one `wallets` row per wallet with the public source that shows they own it.
 
 ## Rules the app keeps
 
@@ -72,5 +90,6 @@ npm run lint
 
 Everything. Log of work, newest first:
 
+- **6 Dec 2026 (3):** Supabase storage live: receipts saved with a permanent link (`/r/{id}`) and SHA-256 of the canonical body, CoinGecko response cache in `cg_cache`, stats views. Leaderboard, scorecards with wrong-wallet reports, scroll-replay receipt story, wallet connect (Phantom, Solflare, Backpack) and Memo anchoring verified on-chain by the server.
 - **6 Dec 2026 (2):** Verified the CoinGecko key and real response shapes (pool `/trades` returns only the latest 300 trades, so older wallet history comes from Helius); Helius enhanced-transaction swap client; `/api/receipt` (hourly + minute candles, CoinGecko trades + Helius swaps, engine); home page with the call form and the receipt page from the UI design, light and dark.
 - **6 Dec 2026:** Next.js app scaffold; server-only CoinGecko Onchain client with caching; post ingestion (X Snowflake time, oEmbed text, Telegram time, mint and cashtag extraction); matching engine (entry, sells, follower returns, drawdown, verdict, scorecard) with unit tests; `/api/health`, `/api/token/{mint}`, `/api/ingest`.
