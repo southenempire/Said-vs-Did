@@ -41,7 +41,9 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
   } catch (e) {
     return <Problem text={`We couldn't build this receipt: ${(e as Error).message.replace(/CG-[A-Za-z0-9]+/g, "CG-***")}`} />;
   }
-  return <ReceiptBody b={b} handle={handle} postUrl={postUrl} />;
+  const ogQs = new URLSearchParams({ mint, t: new Date(T).toISOString(), w: wallets.join(",") });
+  if (handle) ogQs.set("h", handle);
+  return <ReceiptBody b={b} handle={handle} postUrl={postUrl} ogUrl={`/api/og?${ogQs}`} />;
 }
 
 function Problem({ text }: { text: string }) {
@@ -53,7 +55,7 @@ function Problem({ text }: { text: string }) {
   );
 }
 
-function ReceiptBody({ b, handle, postUrl }: { b: ReceiptBundle; handle: string | null; postUrl: string | null }) {
+function ReceiptBody({ b, handle, postUrl, ogUrl }: { b: ReceiptBundle; handle: string | null; postUrl: string | null; ogUrl: string }) {
   const r = b.receipt;
   const i = r.insider;
   const f = r.follower;
@@ -177,6 +179,14 @@ function ReceiptBody({ b, handle, postUrl }: { b: ReceiptBundle; handle: string 
           </p>
         </section>
       </div>
+
+      <section aria-labelledby="sh-h" className="reveal card" style={{ marginTop: 24, padding: 24, display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ flex: "1 1 420px" }}>
+          <h2 id="sh-h" className="display" style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Share this receipt</h2>
+          <p style={{ margin: "4px 0 0", fontSize: 15, color: "var(--mute)" }}>A 1200×630 card for X with what they said and what their wallets did.</p>
+        </div>
+        <a href={ogUrl} target="_blank" rel="noreferrer" className="btn lift">Share card <span className="ar" aria-hidden="true">→</span></a>
+      </section>
     </>
   );
 }
