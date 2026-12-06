@@ -47,6 +47,7 @@ export function CallForm() {
       const qs = new URLSearchParams({ mint: token, t: r.calledAt, w: ws.join(",") });
       if (r.handle) qs.set("h", r.handle);
       if (r.postUrl) qs.set("u", r.postUrl);
+      if (r.text) qs.set("x", r.text.slice(0, 280));
       router.push(`/receipt?${qs}`);
     } catch (err) {
       setError((err as Error).message);
@@ -62,28 +63,28 @@ export function CallForm() {
   const needWallets = error?.startsWith("No sourced wallets");
 
   return (
-    <form onSubmit={submit} className="rise card" style={{ ["--d" as string]: ".25s", marginTop: 36, padding: 20, background: "var(--page)" }}>
+    <form onSubmit={submit} className="rise" style={{ ["--d" as string]: ".25s", marginTop: 36, border: "2px solid var(--ink)", borderRadius: 16, padding: 18, background: "var(--surface)", boxShadow: "6px 6px 0 var(--ink)" }}>
       <div role="tablist" aria-label="Input type" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
         <button type="button" role="tab" aria-selected={tab === "post"} onClick={() => { setTab("post"); setIngest(null); }} style={tabStyle(tab === "post")}>X or Telegram post</button>
         <button type="button" role="tab" aria-selected={tab === "ca"} onClick={() => { setTab("ca"); setIngest(null); }} style={tabStyle(tab === "ca")}>Contract address + handle</button>
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+      <div key={tab} className="rise" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {tab === "post" ? (
           <>
             <label htmlFor="post" className="sr-only">Post link</label>
-            <input id="post" className="field" type="url" required placeholder="https://x.com/handle/status/…" value={url} onChange={(e) => { setUrl(e.target.value); setIngest(null); }} style={{ flex: "1 1 420px" }} />
+            <input id="post" className="field mono" type="url" required placeholder="https://x.com/handle/status/…" value={url} onChange={(e) => { setUrl(e.target.value); setIngest(null); }} style={{ flex: "999 1 420px", minHeight: 56 }} />
           </>
         ) : (
           <>
             <label htmlFor="ca" className="sr-only">Token contract address</label>
-            <input id="ca" className="field mono" required placeholder="Token mint, e.g. 7xKX…pump" value={mint} onChange={(e) => { setMint(e.target.value); setIngest(null); }} style={{ flex: "2 1 300px" }} />
+            <input id="ca" className="field mono" required placeholder="Token mint, e.g. 7xKX…pump" value={mint} onChange={(e) => { setMint(e.target.value); setIngest(null); }} style={{ flex: "3 1 320px", minHeight: 56 }} />
             <label htmlFor="handle" className="sr-only">Influencer handle</label>
-            <input id="handle" className="field" placeholder="@handle" value={handle} onChange={(e) => { setHandle(e.target.value); setIngest(null); }} style={{ flex: "1 1 140px" }} />
+            <input id="handle" className="field mono" placeholder="@handle" value={handle} onChange={(e) => { setHandle(e.target.value); setIngest(null); }} style={{ flex: "1 1 160px", minHeight: 56 }} />
             <label htmlFor="when" className="sr-only">Call time</label>
-            <input id="when" className="field" type="datetime-local" required value={when} onChange={(e) => { setWhen(e.target.value); setIngest(null); }} style={{ flex: "1 1 200px" }} />
+            <input id="when" className="field" type="datetime-local" required value={when} onChange={(e) => { setWhen(e.target.value); setIngest(null); }} style={{ flex: "1 1 200px", minHeight: 56 }} />
           </>
         )}
-        <button type="submit" className="btn lift" disabled={busy}>{busy ? "Reading the chain…" : <>Get the receipt <span className="ar" aria-hidden="true">→</span></>}</button>
+        <button type="submit" className="cta lift" disabled={busy} style={{ flex: "0 0 auto", minHeight: 56, fontSize: 17, whiteSpace: "nowrap", padding: "0 26px" }}>{busy ? "Reading the chain…" : <>Get the receipt <span className="ar" aria-hidden="true">→</span></>}</button>
       </div>
       {(needWallets || wallets) && (
         <div style={{ marginTop: 12 }}>

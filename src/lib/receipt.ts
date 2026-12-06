@@ -6,6 +6,7 @@ import { buildReceipt, mergeSwaps, priceAt, type Receipt, type Swap } from "./en
 const H = 3600_000;
 const D = 24 * H;
 const LOOKBACK = 30 * D; // how far before the call we look for the insider's entry
+export const MAX_WALLETS = 10; // caps Helius fan-out per receipt
 
 export type ReceiptBundle = {
   token: { address: string; symbol: string; name: string; image: string | null };
@@ -49,7 +50,8 @@ export async function receiptCandles(pool: string, mint: string, T: number, now 
 export async function computeReceipt(input: { mint: string; calledAt: number; wallets: string[] }): Promise<ReceiptBundle> {
   const now = Date.now();
   const { mint, calledAt: T } = input;
-  const wallets = [...new Set(input.wallets)];
+  if (T > now) throw new ReceiptError(400, "The call time is in the future. Pick the time the post went out.");
+  const wallets = [...new Set(input.wallets)].slice(0, MAX_WALLETS);
 
   const { token, pools } = await getTokenWithPools(mint);
   const pool = pools[0] ?? null;

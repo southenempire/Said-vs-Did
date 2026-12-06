@@ -25,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <footer style={{ borderTop: "1px solid var(--line)", padding: "24px max(5vw,16px)", fontSize: 13, color: "var(--mute)" }}>
-          Data by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · wallet history by Helius · verdicts state facts only, never labels.
+          Data provided by <a href="https://www.coingecko.com/en/api">CoinGecko</a> · wallet history by Helius · verdicts state facts only, never labels.
         </footer>
       </body>
     </html>

@@ -1,6 +1,6 @@
 import { extractCashtags, extractMints, parsePostUrl, telegramTimeFromHtml, textFromOembedHtml } from "@/lib/ingest";
 import { getTokenWithPools } from "@/lib/coingecko";
-import { findInfluencer } from "@/data/influencers";
+import { lookupInfluencer } from "@/lib/influencers";
 
 // Step 1-3 of the call flow: post link -> time, text, confirmed mints.
 // Body: { url } or { mint, handle, calledAt } (calledAt: ISO time).
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
     calledAt: calledAt && !Number.isNaN(calledAt) ? new Date(calledAt).toISOString() : null,
     text,
     tokens: confirmed,
-    knownWallets: findInfluencer(handle)?.wallets.map((w) => w.address) ?? [],
+    knownWallets: (await lookupInfluencer(handle))?.wallets.map((w) => w.address) ?? [],
     cashtags: confirmed.length ? [] : extractCashtags(text), // the user picks when only a $CASHTAG is given
     needs: [
       ...(calledAt ? [] : ["calledAt"]),
