@@ -263,11 +263,13 @@ export async function addSourcedWallet(input: {
   handle: string; address: string; source: string; sourceUrl: string; tier: "verified" | "listed"; platform?: "x" | "telegram";
 }): Promise<void> {
   const handle = normHandle(input.handle);
-  const [inf] = await rest<{ id: string }[]>("influencers?on_conflict=handle", {
+  // Create the influencer only if new: never overwrite an existing name or platform.
+  await rest("influencers?on_conflict=handle", {
     method: "POST",
-    prefer: "return=representation,resolution=merge-duplicates",
+    prefer: "return=minimal,resolution=ignore-duplicates",
     body: JSON.stringify({ handle, name: handle, platform: input.platform ?? "x" }),
   });
+  const [inf] = await rest<{ id: string }[]>(`influencers?handle=eq.${enc(handle)}&select=id`);
   await rest("wallets?on_conflict=address", {
     method: "POST",
     prefer: "return=minimal,resolution=ignore-duplicates",

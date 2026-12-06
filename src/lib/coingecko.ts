@@ -57,6 +57,7 @@ export type Pool = {
   name: string;
   dex: string | null;
   reserveUsd: number;
+  createdAt: number | null; // unix ms
   baseTokenAddress: string;
   quoteTokenAddress: string;
 };
@@ -65,7 +66,7 @@ type JsonApi<A> = { data: { id: string; type: string; attributes: A; relationshi
 
 export async function getTokenWithPools(mint: string) {
   type TokenAttrs = { address: string; name: string; symbol: string; decimals: number; image_url?: string; price_usd?: string };
-  type PoolAttrs = { address: string; name: string; reserve_in_usd?: string };
+  type PoolAttrs = { address: string; name: string; reserve_in_usd?: string; pool_created_at?: string | null };
   const r = await cgGet<
     JsonApi<TokenAttrs> & {
       included?: { id: string; type: string; attributes: PoolAttrs; relationships?: Record<string, { data: { id: string } | null }> }[];
@@ -80,6 +81,7 @@ export async function getTokenWithPools(mint: string) {
       name: p.attributes.name,
       dex: p.relationships?.dex?.data?.id ?? null,
       reserveUsd: Number(p.attributes.reserve_in_usd ?? 0),
+      createdAt: p.attributes.pool_created_at ? Date.parse(p.attributes.pool_created_at) : null,
       baseTokenAddress: stripNet(p.relationships?.base_token?.data?.id),
       quoteTokenAddress: stripNet(p.relationships?.quote_token?.data?.id),
     }))

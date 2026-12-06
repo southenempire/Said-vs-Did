@@ -56,8 +56,10 @@ export async function computeReceipt(input: { mint: string; calledAt: number; wa
   const wallets = [...new Set(input.wallets)].slice(0, MAX_WALLETS);
 
   const { token, pools } = await getTokenWithPools(mint);
-  const pool = pools[0] ?? null;
-  if (!pool) throw new ReceiptError(404, "CoinGecko lists no pool for this token");
+  // Deepest pool that already existed at the call: a pool created later has no
+  // price history around the call.
+  const pool = pools.find((p) => p.createdAt == null || p.createdAt <= T) ?? null;
+  if (!pool) throw new ReceiptError(404, "CoinGecko lists no pool for this token that existed at the call time");
 
   const [candles, prices, cgTrades, helius] = await Promise.all([
     receiptCandles(pool.address, mint, T, now),
