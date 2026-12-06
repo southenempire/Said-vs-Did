@@ -35,6 +35,7 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
   if (!mint || Number.isNaN(T) || !wallets.length) {
     return <Problem text="This receipt link is missing the token, the call time or the wallets." />;
   }
+  if (T > Date.now()) return <Problem text="The call time is in the future. Pick the time the post went out." />;
   let b: ReceiptBundle;
   try {
     b = await computeReceipt({ mint, calledAt: T, wallets });
@@ -52,11 +53,12 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
     }),
   ]);
   const stored: StoredMeta | null = saved ? { id: saved.id, sha256: saved.sha256, anchorSignature: null, computedAt: new Date().toISOString() } : null;
+  const shown = saved?.body ?? b;
 
   const ogQs = new URLSearchParams({ mint, t: new Date(T).toISOString(), w: wallets.join(",") });
   if (handle) ogQs.set("h", handle);
   const ogUrl = stored ? `/api/og?id=${stored.id}` : `/api/og?${ogQs}`;
-  return <ReceiptBody b={b} handle={handle} postUrl={postUrl} ogUrl={ogUrl} inf={inf} stored={stored} />;
+  return <ReceiptBody b={shown} handle={handle} postUrl={postUrl} ogUrl={ogUrl} inf={inf} stored={stored} />;
 }
 
 export function Problem({ text }: { text: string }) {

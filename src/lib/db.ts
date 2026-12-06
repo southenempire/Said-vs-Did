@@ -132,7 +132,7 @@ export async function saveReceipt(input: {
   postText?: string;
   platform: "x" | "telegram" | null;
   timeSource: "x_snowflake" | "telegram" | "entered";
-}): Promise<{ id: string; sha256: string; sourced: boolean } | null> {
+}): Promise<{ id: string; sha256: string; sourced: boolean; body: ReceiptBundle } | null> {
   if (!dbEnabled()) return null;
   const { bundle: b } = input;
   const handle = input.handle ? normHandle(input.handle) : null;
@@ -162,8 +162,10 @@ export async function saveReceipt(input: {
 
   const wallets = [...b.wallets].sort();
   const since = new Date(Date.now() - REUSE_MS).toISOString();
-  const recent = await rest<{ id: string; sha256: string; sourced: boolean }[]>(
-    `receipts?call_id=eq.${call.id}&wallets=eq.${enc(`{${wallets.join(",")}}`)}&computed_at=gte.${enc(since)}&select=id,sha256,sourced&order=computed_at.desc&limit=1`,
+  // Reused receipts come back with their stored body, so the page shows exactly the
+  // numbers behind the id and hash a user may anchor.
+  const recent = await rest<{ id: string; sha256: string; sourced: boolean; body: ReceiptBundle }[]>(
+    `receipts?call_id=eq.${call.id}&wallets=eq.${enc(`{${wallets.join(",")}}`)}&computed_at=gte.${enc(since)}&select=id,sha256,sourced,body&order=computed_at.desc&limit=1`,
   );
   if (recent[0]) return recent[0];
 
@@ -185,7 +187,7 @@ export async function saveReceipt(input: {
       sourced,
     }),
   });
-  return { id: rec.id, sha256: hash, sourced };
+  return { id: rec.id, sha256: hash, sourced, body };
 }
 
 export async function setAnchor(id: string, signature: string): Promise<void> {
