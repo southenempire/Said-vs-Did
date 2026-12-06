@@ -127,4 +127,6 @@ html, body { overflow-x: clip; }
   .panel { padding: 16px !important; }
   .lb-table { display: none; }
   .lb-cards { display: grid !important; }
+  .chart-scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; direction: rtl; }
+  .chart-scroll > div { min-width: 600px; direction: ltr; }
 }

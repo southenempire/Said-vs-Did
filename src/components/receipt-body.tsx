@@ -37,7 +37,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "stretch" }}>
-        <section aria-label="The call" className="rise panel" style={{ ["--d" as string]: ".05s", flex: "1 1 340px" }}>
+        <section aria-label="The call" className="rise panel" style={{ ["--d" as string]: ".05s", flex: "1 1 min(340px, 100%)", minWidth: 0 }}>
           <div style={{ fontSize: 13, color: "var(--mute)", marginBottom: 8 }}>What they said</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div aria-hidden="true" className="display" style={{ width: 44, height: 44, borderRadius: "50%", background: "#2B4BFF", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 18 }}>
@@ -48,7 +48,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
               <div style={{ fontSize: 13, color: "var(--mute)" }}>{platform} · {when} UTC</div>
             </div>
           </div>
-          <blockquote style={{ margin: "16px 0 0", fontSize: 17, lineHeight: 1.5 }}>
+          <blockquote style={{ margin: "16px 0 0", fontSize: 17, lineHeight: 1.5, overflowWrap: "anywhere" }}>
             {postText ? postText : <>Called <strong>${b.token.symbol}</strong> ({b.token.name}).</>}{" "}
             {postUrl && <a href={postUrl} target="_blank" rel="noreferrer" style={{ fontSize: 14 }}>Open the post</a>}
           </blockquote>
@@ -57,10 +57,10 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
           </div>
         </section>
 
-        <section aria-label="Verdict" className="rise" style={{ ["--d" as string]: ".18s", flex: "2 1 520px", background: "var(--inv)", color: "var(--inv-ink)", borderRadius: 14, padding: 26, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
+        <section aria-label="Verdict" className="rise" style={{ ["--d" as string]: ".18s", flex: "2 1 min(520px, 100%)", minWidth: 0, background: "var(--inv)", color: "var(--inv-ink)", borderRadius: 14, padding: "clamp(18px, 5vw, 26px)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
           <div>
             <div style={{ fontSize: 13, color: GREY }}>What their wallets did</div>
-            <h1 className="display" style={{ margin: "8px 0 0", fontSize: 38, lineHeight: 1.1, fontWeight: 700, textWrap: "balance" }}>
+            <h1 className="display" style={{ margin: "8px 0 0", fontSize: "clamp(24px, 6.5vw, 38px)", lineHeight: 1.15, fontWeight: 700, textWrap: "balance" }}>
               {r.verdict.split(" ").map((w, k) => (
                 <span key={k}><span className="w"><span style={{ ["--d" as string]: `${(0.25 + k * 0.045).toFixed(2)}s` }}>{w}</span></span> </span>
               ))}
@@ -83,7 +83,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
             <span style={{ display: "flex", gap: 6, alignItems: "center" }}><svg width="14" height="14" aria-hidden="true"><line x1="7" y1="0" x2="7" y2="14" style={{ stroke: "var(--ink)" }} strokeWidth="2" strokeDasharray="3 2" /></svg>Post time</span>
           </div>
         </div>
-        <ReceiptChart chart={b.chart} swaps={b.swaps} calledAt={b.calledAt} />
+        <div className="chart-scroll"><div><ReceiptChart chart={b.chart} swaps={b.swaps} calledAt={b.calledAt} /></div></div>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 8, fontSize: 13, color: "var(--mute)" }}>
           <span>{b.pool?.name ?? "Top pool"} · {b.coverage.heliusComplete ? "full wallet history in window" : "busy wallet: history read up to 2,000 transactions"}</span>
           <CgCredit suffix="onchain pool trades and OHLCV" />
@@ -91,13 +91,13 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
       </section>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
-        <section aria-labelledby="fol-h" className="reveal panel" style={{ flex: "1 1 420px" }}>
+        <section aria-labelledby="fol-h" className="reveal panel" style={{ flex: "1 1 min(420px, 100%)", minWidth: 0 }}>
           <h2 id="fol-h" className="h2" style={{ marginBottom: 4 }}>If you bought on the call</h2>
           <p style={{ margin: "0 0 14px", fontSize: 14, color: "var(--mute)" }}>Entry at the close of the first minute after the post: {fmtUsd(f.entryUsd)}</p>
           {followerRows.map((x, k) => {
             const c = x.v == null ? "var(--mute)" : x.v < 0 ? "var(--did)" : "var(--said)";
             return (
-              <div key={x.label} style={{ display: "grid", gridTemplateColumns: "110px minmax(0,1fr) 80px", gap: 12, alignItems: "center", padding: "7px 0" }}>
+              <div key={x.label} style={{ display: "grid", gridTemplateColumns: "minmax(80px,110px) minmax(0,1fr) 72px", gap: 12, alignItems: "center", padding: "7px 0" }}>
                 <span style={{ fontSize: 15 }}>{x.label}</span>
                 <div style={{ height: 14, background: "var(--soft)", borderRadius: 4, overflow: "hidden" }}>
                   <div className="grow" style={{ ["--d" as string]: `${0.2 + k * 0.1}s`, height: "100%", width: `${(Math.abs(x.v ?? 0) / maxAbs) * 100}%`, background: c }} />
@@ -107,7 +107,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
             );
           })}
         </section>
-        <section aria-labelledby="tr-h" className="reveal panel" style={{ flex: "1 1 420px" }}>
+        <section aria-labelledby="tr-h" className="reveal panel" style={{ flex: "1 1 min(420px, 100%)", minWidth: 0 }}>
           <h2 id="tr-h" className="h2" style={{ marginBottom: 12 }}>Wallet trades around the call</h2>
           {nearby.length === 0 ? (
             <p style={{ color: "var(--mute)" }}>No swaps of this token from these wallets within 7 days of the call.</p>
@@ -129,8 +129,8 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
                       <td className="mono" style={{ padding: "9px 4px", whiteSpace: "nowrap" }}>{fmtRel(s.ts - b.calledAt)}</td>
                       <td style={{ padding: "9px 4px", fontWeight: 600, color: s.side === "buy" ? "var(--said)" : "var(--did)" }}>{s.side === "buy" ? "Buy" : "Sell"}</td>
                       <td className="mono" style={{ padding: "9px 4px", textAlign: "right" }}>{fmtAmount(s.tokenAmount)}</td>
-                      <td className="mono" style={{ padding: "9px 4px" }}>{short(s.wallet)}</td>
-                      <td style={{ padding: "9px 4px" }}><a href={`https://solscan.io/tx/${s.signature}`} target="_blank" rel="noreferrer" className="mono">{short(s.signature)}</a></td>
+                      <td className="mono" style={{ padding: "9px 4px", whiteSpace: "nowrap" }}>{short(s.wallet)}</td>
+                      <td style={{ padding: "9px 4px", whiteSpace: "nowrap" }}><a href={`https://solscan.io/tx/${s.signature}`} target="_blank" rel="noreferrer" className="mono">{short(s.signature)}</a></td>
                     </tr>
                   ))}
                 </tbody>
@@ -146,7 +146,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
       </div>
 
       <section aria-labelledby="an-h" className="reveal" style={{ background: "var(--surface)", border: "2px solid var(--ink)", borderRadius: 14, padding: 22, display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ flex: "1 1 420px" }}>
+        <div style={{ flex: "1 1 min(420px, 100%)", minWidth: 0 }}>
           <h2 id="an-h" className="h2">Publish this receipt onchain</h2>
           <p style={{ margin: "4px 0 0", fontSize: 15, color: "var(--mute)" }}>Signs a Solana Memo with the receipt&apos;s SHA-256. Anyone can re-hash the page and match it.</p>
           {stored && (
