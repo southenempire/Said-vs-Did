@@ -51,6 +51,8 @@ git clone https://github.com/southenempire/said-vs-did
 cd said-vs-did
 npm install
 cp .env.example .env   # then fill in the keys
+# create the tables: run the files in supabase/migrations/ in order
+# (Supabase SQL editor, or `supabase link && supabase db push`)
 npm run dev            # http://localhost:3000
 ```
 
