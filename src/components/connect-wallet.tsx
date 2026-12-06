@@ -39,7 +39,7 @@ export function ConnectWallet() {
           font: addr ? "600 15px var(--font-mono-jb), monospace" : "600 15px var(--font-inter), sans-serif",
         }}
       >
-        {busy ? "Connecting…" : addr ? `${addr.slice(0, 4)}…${addr.slice(-4)}` : "Connect wallet"}
+        {busy ? "Connecting…" : addr ? `${addr.slice(0, 4)}…${addr.slice(-4)}` : <>Connect<span className="cw-long"> wallet</span></>}
       </button>
       {err && (
         <span role="alert" style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, width: 260, padding: "10px 12px", borderRadius: 10, background: "var(--inv)", color: "var(--inv-ink)", fontSize: 13, zIndex: 30 }}>
