@@ -123,7 +123,7 @@ html, body { overflow-x: clip; }
 
 /* Phones: general spacing */
 @media (max-width: 600px) {
-  main { padding-top: 32px !important; }
+  main:not(.story-main) { padding-top: 32px !important; }
   .panel { padding: 16px !important; }
   .lb-table { display: none; }
   .lb-cards { display: grid !important; }

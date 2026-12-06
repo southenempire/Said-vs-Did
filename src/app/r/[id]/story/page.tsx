@@ -13,7 +13,7 @@ import { CgCredit } from "@/components/cg-credit";
 // sides. Each chart only shows what had happened by then.
 export default function StoryPage({ params }: PageProps<"/r/[id]/story">) {
   return (
-    <main>
+    <main className="story-main">
       <Suspense fallback={<p style={{ color: "var(--mute)", maxWidth: 1160, margin: "0 auto", padding: "88px max(5vw,16px)" }}>Loading the story…</p>}>
         <Story params={params} />
       </Suspense>
