@@ -108,33 +108,63 @@ export type PoolTrade = {
   toTokenAddress: string;
   fromAmount: number;
   toAmount: number;
+  tokenAmount: number; // called-token units in this trade
   priceUsd: number; // USD price of the called token in this trade
   volumeUsd: number;
 };
 
-export async function getPoolTrades(pool: string, tokenAddress: string, tradingPeriod = "30d"): Promise<PoolTrade[]> {
+// Verified 6 Dec 2026 against the live API: /trades returns at most the latest 300
+// trades of the pool. trading_period, page and before_timestamp do not page further
+// back, so for a liquid pool 300 trades can be under an hour. trade_volume_in_usd_greater_than
+// is the only lever: raising it reaches further back for the larger swaps. History
+// for a wallet older than that comes from Helius, not from here.
+// Field names verified: tx_from_address, kind, block_timestamp, price_from_in_usd,
+// price_to_in_usd, volume_in_usd, is_anomalous. In a buy the called token is "to",
+// in a sell it is "from".
+export async function getPoolTrades(
+  pool: string,
+  tokenAddress: string,
+  opts: { minVolumeUsd?: number } = {},
+): Promise<PoolTrade[]> {
   type T = {
     tx_hash: string; tx_from_address: string; kind: "buy" | "sell"; block_timestamp: string;
     from_token_address: string; to_token_address: string; from_token_amount: string; to_token_amount: string;
-    price_from_in_usd: string; price_to_in_usd: string; volume_in_usd: string;
+    price_from_in_usd: string; price_to_in_usd: string; volume_in_usd: string; is_anomalous?: boolean;
   };
   const r = await cgGet<{ data: { attributes: T }[] }>(
     `/onchain/networks/solana/pools/${pool}/trades`,
-    { trading_period: tradingPeriod, token: tokenAddress },
+    { token: tokenAddress, trade_volume_in_usd_greater_than: opts.minVolumeUsd },
     120,
   );
-  return r.data.map(({ attributes: a }) => ({
-    txHash: a.tx_hash,
-    from: a.tx_from_address,
-    kind: a.kind,
-    ts: Date.parse(a.block_timestamp),
-    fromTokenAddress: a.from_token_address,
-    toTokenAddress: a.to_token_address,
-    fromAmount: Number(a.from_token_amount),
-    toAmount: Number(a.to_token_amount),
-    priceUsd: Number(a.kind === "buy" ? a.price_to_in_usd : a.price_from_in_usd),
-    volumeUsd: Number(a.volume_in_usd),
-  }));
+  return r.data
+    .filter(({ attributes: a }) => !a.is_anomalous)
+    .map(({ attributes: a }) => {
+      const buy = a.kind === "buy";
+      return {
+        txHash: a.tx_hash,
+        from: a.tx_from_address,
+        kind: a.kind,
+        ts: Date.parse(a.block_timestamp),
+        fromTokenAddress: a.from_token_address,
+        toTokenAddress: a.to_token_address,
+        fromAmount: Number(a.from_token_amount),
+        toAmount: Number(a.to_token_amount),
+        tokenAmount: Number(buy ? a.to_token_amount : a.from_token_amount),
+        priceUsd: Number(buy ? a.price_to_in_usd : a.price_from_in_usd),
+        volumeUsd: Number(a.volume_in_usd),
+      };
+    });
+}
+
+/**
+ * Latest trades plus a few volume-filtered passes, which reach further back in time
+ * for the bigger swaps. Deduplicated by tx hash and side, oldest first.
+ */
+export async function getPoolTradesDeep(pool: string, tokenAddress: string, minVolumes = [0, 1_000, 10_000]): Promise<PoolTrade[]> {
+  const lists = await Promise.all(minVolumes.map((v) => getPoolTrades(pool, tokenAddress, { minVolumeUsd: v || undefined })));
+  const seen = new Map<string, PoolTrade>();
+  for (const l of lists) for (const t of l) seen.set(`${t.txHash}:${t.kind}`, t);
+  return [...seen.values()].sort((a, b) => a.ts - b.ts);
 }
 
 export async function getTokenPrices(mints: string[]): Promise<Record<string, number>> {
