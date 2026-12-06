@@ -9,6 +9,8 @@ const LOOKBACK = 30 * D; // how far before the call we look for the insider's en
 export const MAX_WALLETS = 10; // caps Helius fan-out per receipt
 
 export type ReceiptBundle = {
+  /** Buys by other wallets in the 30 min before the call. Not part of the stored, hashed body. */
+  preCallBuys?: { wallet: string; tx: string; ts: number; tokenAmount: number; volumeUsd: number }[];
   token: { address: string; symbol: string; name: string; image: string | null };
   pool: { address: string; name: string; dex: string | null } | null;
   wallets: string[];
@@ -84,6 +86,9 @@ export async function computeReceipt(input: { mint: string; calledAt: number; wa
     chart: candles.filter((c) => c[0] * 1000 >= T - 6 * H).map((c) => [c[0] * 1000, c[4]]),
     coverage: { heliusComplete: helius.every((h) => h.complete), candleSource: "minute+hour" },
     attribution: "Data by CoinGecko",
+    preCallBuys: cgTrades
+      .filter((t) => t.kind === "buy" && !W.has(t.from) && t.ts < T && t.ts >= T - 30 * 60_000)
+      .map((t) => ({ wallet: t.from, tx: t.txHash, ts: t.ts, tokenAmount: t.tokenAmount, volumeUsd: t.volumeUsd })),
   };
 }
 

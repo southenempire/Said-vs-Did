@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getInfluencer, getStats, listInfluencerReceipts } from "@/lib/db";
+import { getInfluencer, getStats, listInfluencerReceipts, listSuspected, listPendingSubmissions } from "@/lib/db";
 import { fmtPct, short } from "@/lib/format";
 import { fmtDate, fmtMin, initials } from "@/lib/stats-format";
 import { ReportWallet } from "@/components/report-wallet";
@@ -26,7 +26,11 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
   const { handle } = await params;
   const [inf, stats] = await Promise.all([getInfluencer(handle), getStats(handle)]);
   if (!inf || !stats) notFound();
-  const calls = await listInfluencerReceipts(inf.id, 50);
+  const [calls, suspected, pending] = await Promise.all([
+    listInfluencerReceipts(inf.id, 50),
+    listSuspected(inf.handle).catch(() => []),
+    listPendingSubmissions(inf.handle).catch(() => []),
+  ]);
   const latest = calls.slice(0, 8);
   const n = stats.calls;
   const med = stats.median_follower_24h_pct;
@@ -100,14 +104,54 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 12 }}>
           {inf.wallets.map((w) => (
             <div key={w.address} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: 14 }}>
-              <a className="mono" href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noreferrer" title={w.address} style={{ fontWeight: 600, fontSize: 15, color: "var(--ink)" }}>{short(w.address)}</a>
-              <div style={{ fontSize: 14, color: "var(--mute)" }}>Linked by: <a href={w.source_url} target="_blank" rel="noreferrer">{w.source}</a></div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+                <a className="mono" href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noreferrer" title={w.address} style={{ fontWeight: 600, fontSize: 15, color: "var(--ink)" }}>{short(w.address)}</a>
+                <TierBadge tier={w.tier ?? "verified"} />
+              </div>
+              <div style={{ fontSize: 14, color: "var(--mute)" }}>{w.tier === "listed" ? "Source: " : "Shown by them: "}<a href={w.source_url} target="_blank" rel="noreferrer">{w.source}</a></div>
               {w.disputed && <div style={{ fontSize: 13, fontWeight: 600, color: "var(--did)" }}>Disputed, not counted</div>}
             </div>
           ))}
         </div>
-        <p style={{ margin: "12px 0 10px", fontSize: 14, color: "var(--mute)" }}>We only track wallets with a public source. Think one is wrong?</p>
-        <ReportWallet wallets={inf.wallets.map((w) => w.address)} />
+        <p style={{ margin: "12px 0 10px", fontSize: 14, color: "var(--mute)" }}>
+          <b>Verified</b>: they showed the wallet themselves (own post, bio, SNS). <b>Listed</b>: a public KOL tracker lists it for them.
+          {pending.length ? ` ${pending.length} more submitted, waiting for review.` : ""} Think one is wrong?
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-start" }}>
+          <ReportWallet wallets={inf.wallets.map((w) => w.address)} />
+          <Link href={`/wallets/add?h=${inf.handle}`} className="btn-line" style={{ minHeight: 44, padding: "0 16px", display: "inline-flex", alignItems: "center" }}>Add a wallet with its source</Link>
+        </div>
+      </section>
+
+      <section id="suspected" aria-labelledby="s-h" className="reveal panel">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline", justifyContent: "space-between" }}>
+          <h2 id="s-h" className="h2" style={{ margin: 0 }}>Suspected wallets</h2>
+          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--did)" }}>Suspected, on-chain pattern. Not shown to be theirs.</span>
+        </div>
+        <p style={{ margin: "8px 0 12px", fontSize: 14, color: "var(--mute)" }}>
+          Wallets that bought in the 30 minutes before @{inf.handle}&apos;s calls of at least two different tokens. This is a timing pattern only: it can be a fan, a bot or a copy-trader. They are never counted in this scorecard.
+        </p>
+        {suspected.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 14, color: "var(--mute)" }}>No wallet shows this pattern yet. The finder learns from each receipt checked here.</p>
+        ) : (
+          <div style={{ display: "grid", gap: 10 }}>
+            {suspected.map((sw) => (
+              <details key={sw.wallet} style={{ border: "1px dashed var(--line)", borderRadius: 10, padding: "10px 14px" }}>
+                <summary style={{ cursor: "pointer", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                  <span className="mono" style={{ fontWeight: 600 }}>{short(sw.wallet)}</span>
+                  <span style={{ fontSize: 14, color: "var(--mute)" }}>bought before {sw.tokens_hit} of {sw.tokens_called || sw.tokens_hit} tokens called</span>
+                </summary>
+                <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 4 }}>
+                  {sw.evidence.slice(0, 10).map((e) => (
+                    <li key={e.tx} className="mono" style={{ fontSize: 13 }}>
+                      {fmtDate(e.ts)} · {short(e.mint)} · bought {Math.round(e.minutes_before)}m before the call{e.volume_usd ? ` · $${Math.round(e.volume_usd).toLocaleString("en-US")}` : ""} · <a href={`https://solscan.io/tx/${e.tx}`} target="_blank" rel="noreferrer">tx</a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+        )}
       </section>
     </>
   );
@@ -126,5 +170,14 @@ function Tile({ label, value, note, bar, color, d }: { label: string; value: Rea
         <div style={{ fontSize: 14, color: "var(--mute)" }}>{note}</div>
       )}
     </div>
+  );
+}
+
+function TierBadge({ tier }: { tier: "verified" | "listed" }) {
+  const v = tier === "verified";
+  return (
+    <span style={{ fontSize: 12, fontWeight: 600, padding: "2px 8px", borderRadius: 999, border: `1px solid ${v ? "var(--said)" : "var(--line)"}`, color: v ? "var(--said)" : "var(--mute)" }}>
+      {v ? "Verified" : "Listed"}
+    </span>
   );
 }

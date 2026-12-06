@@ -40,7 +40,7 @@ const normHandle = (h: string) => h.replace(/^@/, "").trim().toLowerCase();
 
 // ---------- influencers and wallets ----------
 
-export type DbWallet = { address: string; source: string; source_url: string; added_at: string; disputed: boolean };
+export type DbWallet = { address: string; source: string; source_url: string; added_at: string; disputed: boolean; tier?: "verified" | "listed" };
 export type DbInfluencer = {
   id: string; handle: string; name: string; platform: "x" | "telegram"; avatar_url: string | null;
   wallets: DbWallet[];
@@ -49,7 +49,7 @@ export type DbInfluencer = {
 export async function getInfluencer(handle: string): Promise<DbInfluencer | null> {
   if (!dbEnabled()) return null;
   const rows = await rest<DbInfluencer[]>(
-    `influencers?handle=eq.${enc(normHandle(handle))}&select=*,wallets(address,source,source_url,added_at,disputed)`,
+    `influencers?handle=eq.${enc(normHandle(handle))}&select=*,wallets(address,source,source_url,added_at,disputed,tier)`,
   );
   return rows[0] ?? null;
 }
@@ -160,6 +160,12 @@ export async function saveReceipt(input: {
     }),
   });
 
+  if (handle && b.preCallBuys?.length) {
+    await savePreCallBuys(call.id, handle, b.token.address, b.calledAt, b.preCallBuys).catch((e) =>
+      console.error("savePreCallBuys failed:", (e as Error).message),
+    );
+  }
+
   const wallets = [...b.wallets].sort();
   const since = new Date(Date.now() - REUSE_MS).toISOString();
   // Reused receipts come back with their stored body, so the page shows exactly the
@@ -169,7 +175,9 @@ export async function saveReceipt(input: {
   );
   if (recent[0]) return recent[0];
 
-  const body = { ...b, wallets };
+  const { preCallBuys: _pre, ...rest_ } = b;
+  void _pre;
+  const body = { ...rest_, wallets };
   const hash = sha256(canonical(body));
   const [rec] = await rest<{ id: string }[]>("receipts", {
     method: "POST",
@@ -244,4 +252,73 @@ export async function listLatestReceipts(limit = 6): Promise<LatestReceipt[]> {
     seen.add(k);
     return true;
   }).slice(0, limit);
+}
+
+// ---------- wallet sourcing ----------
+
+export type SourceKind = "own_post" | "bio" | "sns" | "tracker" | "other";
+
+/** Adds a wallet to an influencer (creating the influencer if new). Only call with a public source. */
+export async function addSourcedWallet(input: {
+  handle: string; address: string; source: string; sourceUrl: string; tier: "verified" | "listed"; platform?: "x" | "telegram";
+}): Promise<void> {
+  const handle = normHandle(input.handle);
+  const [inf] = await rest<{ id: string }[]>("influencers?on_conflict=handle", {
+    method: "POST",
+    prefer: "return=representation,resolution=merge-duplicates",
+    body: JSON.stringify({ handle, name: handle, platform: input.platform ?? "x" }),
+  });
+  await rest("wallets?on_conflict=address", {
+    method: "POST",
+    prefer: "return=minimal,resolution=ignore-duplicates",
+    body: JSON.stringify({ address: input.address, influencer_id: inf.id, source: input.source, source_url: input.sourceUrl, tier: input.tier }),
+  });
+}
+
+export async function saveSubmission(input: {
+  handle: string; address: string; sourceKind: SourceKind; sourceUrl: string; note: string | null;
+  status: "pending" | "approved"; checkResult: string;
+}): Promise<void> {
+  await rest("wallet_submissions?on_conflict=handle,address,source_url", {
+    method: "POST",
+    prefer: "return=minimal,resolution=merge-duplicates",
+    body: JSON.stringify({
+      handle: normHandle(input.handle), address: input.address, source_kind: input.sourceKind, source_url: input.sourceUrl,
+      note: input.note, status: input.status, check_result: input.checkResult,
+      reviewed_at: input.status === "approved" ? new Date().toISOString() : null,
+    }),
+  });
+}
+
+export type PendingSubmission = { id: string; address: string; source_kind: SourceKind; source_url: string; created_at: string };
+export async function listPendingSubmissions(handle: string): Promise<PendingSubmission[]> {
+  if (!dbEnabled()) return [];
+  return rest<PendingSubmission[]>(
+    `wallet_submissions?handle=eq.${enc(normHandle(handle))}&status=eq.pending&select=id,address,source_kind,source_url,created_at&order=created_at.desc&limit=20`,
+  );
+}
+
+export type PreCallBuy = { wallet: string; tx: string; ts: number; tokenAmount: number; volumeUsd: number };
+
+export async function savePreCallBuys(callId: string, handle: string, mint: string, calledAt: number, buys: PreCallBuy[]): Promise<void> {
+  if (!buys.length) return;
+  await rest("pre_call_buys?on_conflict=call_id,tx,wallet", {
+    method: "POST",
+    prefer: "return=minimal,resolution=ignore-duplicates",
+    body: JSON.stringify(buys.map((b) => ({
+      call_id: callId, handle: normHandle(handle), mint, wallet: b.wallet, tx: b.tx, ts: new Date(b.ts).toISOString(),
+      minutes_before: Math.round(((calledAt - b.ts) / 60000) * 10) / 10, token_amount: b.tokenAmount, volume_usd: b.volumeUsd,
+    }))),
+  });
+}
+
+export type SuspectedWallet = {
+  handle: string; wallet: string; tokens_hit: number; calls_hit: number; tokens_called: number;
+  evidence: { call_id: string; mint: string; tx: string; ts: string; minutes_before: number; volume_usd: number | null }[];
+};
+export async function listSuspected(handle: string): Promise<SuspectedWallet[]> {
+  if (!dbEnabled()) return [];
+  return rest<SuspectedWallet[]>(
+    `suspected_wallets?handle=eq.${enc(normHandle(handle))}&select=*&order=tokens_hit.desc&limit=12`,
+  );
 }

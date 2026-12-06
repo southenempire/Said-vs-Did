@@ -35,6 +35,7 @@ All calls go through one server-side client, `src/lib/coingecko.ts`, using the P
 | `/onchain/networks/solana/tokens/{mint}/info` | Name and image for the card |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/minute` | Price path around the call |
 | `/onchain/networks/solana/pools/{pool}/trades?trading_period=30d` | The influencer's own trades, matched on `tx_from_address` |
+| `/onchain/search/pools?network=solana` | Resolve a `$TICKER` to candidate tokens |
 | `/onchain/simple/networks/solana/token_price/{mints}` | "Now" return for followers |
 
 Attribution follows the CoinGecko attribution guide: "Data provided by [CoinGecko](https://www.coingecko.com/en/api)", linked, is shown beside every chart, table and stat that uses CoinGecko data, in the site footer, and on the share card image.
@@ -77,9 +78,10 @@ npm run lint
 | `GET /api/og?id=` | 1200×630 share card for a stored receipt |
 | `GET /api/anchor?id=` | Memo text and a fresh blockhash for anchoring |
 | `POST /api/anchor` | `{ id, signature }` → checks on-chain that the tx carries the memo, then records it |
+| `POST /api/wallets` | `{ handle, sourceKind, address?, sourceUrl?, note? }` → adds a wallet with its source (own post and SNS checked on the spot, others queued for review) |
 | `POST /api/report` | `{ address, reason, evidenceUrl? }` → queues a wrong-wallet report for review |
 
-Pages: `/` (check a call), `/receipt` (fresh receipt), `/r/{id}` (stored receipt), `/r/{id}/story` (scroll replay), `/leaderboard`, `/scorecards`, `/scorecards/{handle}`.
+Pages: `/` (check a call), `/receipt` (fresh receipt), `/r/{id}` (stored receipt), `/r/{id}/story` (scroll replay), `/leaderboard`, `/scorecards`, `/scorecards/{handle}`, `/wallets/add`.
 
 ## Storage (Supabase)
 
@@ -92,6 +94,23 @@ Schema in `supabase/migrations/`. All access is server-side with the secret key 
 
 To add an influencer, insert into `influencers`, then one `wallets` row per wallet with the public source that shows they own it.
 
+## Where influencer wallets come from
+
+A wallet only counts for an influencer with a public source, and every wallet shows its tier and source link.
+
+| Tier | What it means | How it gets in |
+| --- | --- | --- |
+| **Verified** | They showed the wallet themselves | Their own X post containing the address (checked automatically from the post text), the SNS X-handle registry (checked on-chain), or their bio after review |
+| **Listed** | A public KOL tracker page (Kolscan, GMGN, Cielo) lists it for them; shown as "Listed by Kolscan", never "owned by" | Submitted with the page link at `/wallets/add`, then reviewed. Nothing is scraped: these sites publish no API or export for this, so pages are added by hand with their links |
+| **Suspected** | A timing pattern only: the wallet bought in the 30 minutes before their calls of at least two different tokens | Found automatically from CoinGecko pool trades each time a receipt is checked (`pre_call_buys` table, `suspected_wallets` view). Shown on the scorecard with the trades as evidence; never counted in stats |
+
+- **SNS:** when a call comes in for a handle with no wallets, the app checks the SNS X-handle registry on-chain (`src/lib/sns.ts`). A handle is in that registry only after its owner tweeted the wallet and signed with it.
+- **Review:** pending submissions are in `wallet_submissions`. Approve one with `select approve_wallet_submission('<id>');` in the Supabase SQL editor; it adds the wallet with the right tier and source label.
+
+## Tickers
+
+A post that names only a `$TICKER` is looked up with CoinGecko `/onchain/search/pools` on Solana. Pools created after the post are dropped; matches are ranked by whether CoinGecko lists the coin, then by 24h volume (reserve is easy to fake on a fresh pool). The user confirms the token from the top five; nothing is picked silently.
+
 ## Rules the app keeps
 
 - Only wallets with a public source are used, and the source is shown on every receipt and scorecard.
@@ -101,6 +120,8 @@ To add an influencer, insert into `influencers`, then one `wallets` row per wall
 ## What's new during the hackathon
 
 Everything. Log of work, newest first:
+
+- **6 Dec 2026 (4):** `$TICKER` lookup with a token picker; wallet sourcing with Verified / Listed tiers, SNS X-handle registry lookup, `/wallets/add` with automatic checks and review queue; suspected-wallet finder from pre-call buys.
 
 - **6 Dec 2026 (3):** Supabase storage live: receipts saved with a permanent link (`/r/{id}`) and SHA-256 of the canonical body, CoinGecko response cache in `cg_cache`, stats views. Leaderboard, scorecards with wrong-wallet reports, scroll-replay receipt story, wallet connect (Phantom, Solflare, Backpack) and Memo anchoring verified on-chain by the server.
 - **6 Dec 2026 (2):** Verified the CoinGecko key and real response shapes (pool `/trades` returns only the latest 300 trades, so older wallet history comes from Helius); Helius enhanced-transaction swap client; `/api/receipt` (hourly + minute candles, CoinGecko trades + Helius swaps, engine); home page with the call form and the receipt page from the UI design, light and dark.

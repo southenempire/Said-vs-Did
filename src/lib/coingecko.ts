@@ -193,3 +193,47 @@ export async function ping() {
 function stripNet(id: string | undefined): string {
   return id ? id.replace(/^solana_/, "") : "";
 }
+
+export type TokenCandidate = {
+  mint: string; symbol: string; name: string; image: string | null; listed: boolean;
+  pool: string; poolName: string; reserveUsd: number; volume24hUsd: number; poolCreatedAt: string | null;
+};
+
+/**
+ * Solana tokens whose symbol matches a $TICKER, from CoinGecko onchain pool search.
+ * Pools created after the call are left out (the token could not have been the one
+ * called). Ranked: tokens CoinGecko lists as a coin first, then by 24h volume summed
+ * over their pools. Volume, not reserve, because reserve is easy to fake on a fresh pool.
+ */
+export async function searchSolanaTokens(ticker: string, calledAt?: number): Promise<TokenCandidate[]> {
+  const q = ticker.replace(/^\$/, "").trim();
+  if (!q) return [];
+  type PoolAttrs = { address: string; name: string; reserve_in_usd?: string; volume_usd?: { h24?: string }; pool_created_at?: string };
+  type TokAttrs = { address: string; name: string; symbol: string; image_url?: string | null; coingecko_coin_id?: string | null };
+  const r = await cgGet<{
+    data: { attributes: PoolAttrs; relationships?: Record<string, { data: { id: string } | null }> }[];
+    included?: { id: string; type: string; attributes: TokAttrs }[];
+  }>("/onchain/search/pools", { query: q, network: "solana", include: "base_token" }, 300);
+
+  const tokens = new Map((r.included ?? []).filter((x) => x.type === "token").map((x) => [x.id, x.attributes]));
+  const best = new Map<string, TokenCandidate>();
+  for (const p of r.data) {
+    const t = tokens.get(p.relationships?.base_token?.data?.id ?? "");
+    if (!t || t.symbol.toLowerCase() !== q.toLowerCase()) continue;
+    const created = p.attributes.pool_created_at ?? null;
+    if (calledAt && created && Date.parse(created) > calledAt) continue;
+    const vol = Number(p.attributes.volume_usd?.h24 ?? 0);
+    const reserve = Number(p.attributes.reserve_in_usd ?? 0);
+    const prev = best.get(t.address);
+    const volume24hUsd = (prev?.volume24hUsd ?? 0) + vol;
+    if (!prev || vol > (prev.volume24hUsd - 0)) {
+      best.set(t.address, {
+        mint: t.address, symbol: t.symbol, name: t.name, image: t.image_url ?? null, listed: !!t.coingecko_coin_id,
+        pool: p.attributes.address, poolName: p.attributes.name, reserveUsd: reserve, volume24hUsd, poolCreatedAt: created,
+      });
+    } else {
+      best.set(t.address, { ...prev, volume24hUsd });
+    }
+  }
+  return [...best.values()].sort((a, b) => Number(b.listed) - Number(a.listed) || b.volume24hUsd - a.volume24hUsd).slice(0, 5);
+}
