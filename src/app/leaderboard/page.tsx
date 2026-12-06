@@ -109,6 +109,20 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
         <span>Only wallets with a public source are counted · newest receipt per call</span>
         <CgCredit suffix="wallet history via Helius" />
       </div>
+      {rows.length < 10 && (
+        <section className="rise panel" style={{ ["--d" as string]: ".4s", marginTop: 28, display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ maxWidth: 640 }}>
+            <h2 className="h2" style={{ margin: 0 }}>Why so few?</h2>
+            <p style={{ margin: "8px 0 0", fontSize: 15, color: "var(--mute)" }}>
+              An influencer is ranked only once we hold a wallet with a public source: their own post, their bio, their SNS name, or a KOL tracker page. We never guess. Know one? Add it with the link, then check one of their calls.
+            </p>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <Link href="/wallets/add" className="cta lift" style={{ minHeight: 48, padding: "0 20px", font: "700 16px var(--font-inter), sans-serif" }}>Add a wallet <span className="ar" aria-hidden="true">→</span></Link>
+            <Link href="/" className="btn-line">Check a call</Link>
+          </div>
+        </section>
+      )}
     </>
   );
 }
