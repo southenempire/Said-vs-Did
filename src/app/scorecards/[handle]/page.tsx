@@ -65,9 +65,19 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
           </div>
           <div style={{ fontSize: 14, color: "#BDBDBD" }}>across {n} call{n === 1 ? "" : "s"}</div>
         </div>
-        <Tile label="Bought before calling" value={<><Odo text={String(stats.bought_before)} delay={0.4} /> of {n}</>} bar={share(stats.bought_before)} color="var(--said)" d={0.22} />
-        <Tile label="Sold within 24h of calling" value={<><Odo text={String(stats.sold_within_24h)} delay={0.5} /> of {n}</>} bar={share(stats.sold_within_24h)} color="var(--did)" d={0.29} />
-        <Tile label="Median time to first sell" value={fs === "–" ? "–" : <Odo text={fs} delay={0.6} />} note="after the post" d={0.36} />
+        {stats.wallets === 0 ? (
+          <>
+            <Tile label="Bought before calling" value="–" note="No wallet on file" d={0.22} />
+            <Tile label="Sold within 24h of calling" value="–" note="No wallet on file" d={0.29} />
+            <Tile label="Suspected wallets" value={String(suspected.length)} note="bought before 2+ of their calls" d={0.36} />
+          </>
+        ) : (
+          <>
+            <Tile label="Bought before calling" value={<><Odo text={String(stats.bought_before)} delay={0.4} /> of {n}</>} bar={share(stats.bought_before)} color="var(--said)" d={0.22} />
+            <Tile label="Sold within 24h of calling" value={<><Odo text={String(stats.sold_within_24h)} delay={0.5} /> of {n}</>} bar={share(stats.sold_within_24h)} color="var(--did)" d={0.29} />
+            <Tile label="Median time to first sell" value={fs === "–" ? "–" : <Odo text={fs} delay={0.6} />} note="after the post" d={0.36} />
+          </>
+        )}
       </section>
 
       <section aria-labelledby="calls-h" className="rise panel" style={{ ["--d" as string]: ".4s" }}>
@@ -76,7 +86,7 @@ async function Card({ params }: { params: PageProps<"/scorecards/[handle]">["par
           <span style={{ fontSize: 13, color: "var(--mute)" }}><CgCredit /></span>
         </div>
         {latest.length === 0 ? (
-          <p style={{ margin: 0, color: "var(--mute)" }}>No receipts with sourced wallets yet.</p>
+          <p style={{ margin: 0, color: "var(--mute)" }}>No receipts yet.</p>
         ) : (
           latest.map((c, k) => {
             const v = c.follower_24h_pct;

@@ -65,7 +65,7 @@ export type InfluencerStats = {
 
 export async function listStats(): Promise<InfluencerStats[]> {
   if (!dbEnabled()) return [];
-  return rest<InfluencerStats[]>("influencer_stats?select=*&wallets=gt.0&order=calls.desc,handle.asc&limit=500");
+  return rest<InfluencerStats[]>("influencer_stats?select=*&calls=gt.0&order=calls.desc,handle.asc&limit=500");
 }
 
 export async function getStats(handle: string): Promise<InfluencerStats | null> {
