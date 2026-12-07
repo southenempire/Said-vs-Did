@@ -107,6 +107,7 @@ async function walletSwapsAroundCall(wallet: string, mint: string, T: number, no
   const nearEnd = Math.min(now, T + D);
   const near = await getWalletSwaps(wallet, mint, T - LOOKBACK, nearEnd, 15);
   if (nearEnd >= now) return near;
-  const later = await getWalletSwaps(wallet, mint, nearEnd + 1, Math.min(now, T + 7 * D), 5);
+  const later = await getWalletSwaps(wallet, mint, nearEnd + 1, Math.min(now, T + 7 * D), 5).catch(() => null);
+  if (!later) return { swaps: near.swaps, complete: false };
   return { swaps: [...near.swaps, ...later.swaps], complete: near.complete && later.complete };
 }
