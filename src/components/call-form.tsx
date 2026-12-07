@@ -128,7 +128,7 @@ export function CallForm() {
         </div>
       )}
       {error && <p role="alert" style={{ margin: "12px 2px 0", fontSize: 14, color: "var(--did)" }}>{error}</p>}
-      <p style={{ margin: "10px 4px 0", fontSize: 13, color: "var(--mute)" }}>
+      <p className="cf-help" style={{ margin: "10px 4px 0", fontSize: 13, color: "var(--mute)" }}>
         X or Telegram link, $CASHTAG, @handle{" "}
         {tab === "post" ? (
           <>or <button type="button" className="linkish" onClick={() => { setTab("ca"); setIngest(null); setPicked(null); }}>a contract address and time</button></>
