@@ -12,13 +12,29 @@ const BASE = "https://api.helius.xyz/v0";
 
 type HeliusPage = HeliusTx[] | { error: string };
 
+class RateLimited extends Error {
+  constructor() {
+    super("Helius 429 for wallet history");
+  }
+}
+
 async function page(wallet: string, params: Record<string, string | number | undefined>): Promise<HeliusPage> {
   // No type filter: Helius labels some DEX buys TRANSFER; the parser decides what is a trade.
   const qs = new URLSearchParams({ "api-key": env.heliusKey(), limit: "100" });
   for (const [k, v] of Object.entries(params)) if (v !== undefined) qs.set(k, String(v));
-  const res = await fetch(`${BASE}/addresses/${wallet}/transactions?${qs}`, { cache: "no-store" });
-  if (!res.ok && res.status !== 404) throw new Error(`Helius ${res.status} for wallet history`);
-  return (await res.json()) as HeliusPage;
+  // Busy trader wallets need many pages in a row and hit Helius rate limits:
+  // back off and retry before giving up on the page.
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${BASE}/addresses/${wallet}/transactions?${qs}`, { cache: "no-store" });
+    if (res.status === 429 && attempt < 4) {
+      const wait = Number(res.headers.get("retry-after")) * 1000 || 800 * 2 ** attempt;
+      await new Promise((r) => setTimeout(r, Math.min(wait, 8000)));
+      continue;
+    }
+    if (res.status === 429) throw new RateLimited();
+    if (!res.ok && res.status !== 404) throw new Error(`Helius ${res.status} for wallet history`);
+    return (await res.json()) as HeliusPage;
+  }
 }
 
 /**
@@ -35,11 +51,19 @@ export async function getWalletSwaps(
   const out: Swap[] = [];
   let before: string | undefined;
   for (let i = 0; i < maxPages; i++) {
-    const r = await page(wallet, {
-      "before-signature": before,
-      "gte-time": Math.floor(fromMs / 1000),
-      "lte-time": Math.ceil(toMs / 1000),
-    });
+    let r: HeliusPage;
+    try {
+      r = await page(wallet, {
+        "before-signature": before,
+        "gte-time": Math.floor(fromMs / 1000),
+        "lte-time": Math.ceil(toMs / 1000),
+      });
+    } catch (e) {
+      // Still rate limited after retries: keep what we have and mark it incomplete,
+      // unless we have nothing at all.
+      if (e instanceof RateLimited && i > 0) return { swaps: out, complete: false };
+      throw e;
+    }
     if (!Array.isArray(r)) {
       const next = r.error?.match(/before-signature` parameter set to ([1-9A-HJ-NP-Za-km-z]+)/)?.[1];
       if (!next) return { swaps: out, complete: true }; // nothing (more) in the window
