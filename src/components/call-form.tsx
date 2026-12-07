@@ -52,11 +52,6 @@ export function CallForm() {
       const ws = [...new Set([...(r.knownWallets ?? []), ...wallets.split(/[\s,]+/).filter((w) => BASE58.test(w))])];
       if (!r.calledAt) throw new Error("We could not read the post time. Use the contract address tab and enter the time.");
       if (!token) throw new Error(r.cashtags.length ? `The post only names ${r.cashtags.map((c) => "$" + c).join(", ")}. We found no Solana token with that ticker. Paste the token's contract address.` : "No Solana token found in the post. Paste the contract address.");
-      if (!ws.length) {
-        setBusy(false);
-        setError(`No sourced wallets for @${r.handle ?? "this account"} yet.`);
-        return;
-      }
       const qs = new URLSearchParams({ mint: token, t: r.calledAt, w: ws.join(",") });
       if (r.handle) qs.set("h", r.handle);
       if (r.postUrl) qs.set("u", r.postUrl);

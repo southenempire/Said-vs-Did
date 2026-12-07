@@ -39,7 +39,7 @@ export async function GET(req: Request) {
   } else {
     const mint = sp.get("mint") ?? "";
     const wallets = (sp.get("w") ?? "").split(",").filter(Boolean).slice(0, 10);
-    if (!mint || Number.isNaN(T) || !wallets.length) return new Response("Missing id, or mint, t and w", { status: 400 });
+    if (!mint || Number.isNaN(T)) return new Response("Missing id, or mint and t", { status: 400 });
     try {
       const b = await computeReceipt({ mint, calledAt: T, wallets });
       symbol = b.token.symbol;

@@ -143,6 +143,8 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
           <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--mute)" }}>
             {sourced && inf ? (
               <>Wallets linked by:{" "}{inf.wallets.filter((w) => b.wallets.includes(w.address)).map((w, k) => <span key={w.address}>{k ? ", " : ""}<a href={w.sourceUrl} target="_blank" rel="noreferrer">{w.source}</a></span>)} · <Link href={`/scorecards/${inf.handle}#wallets`}>Report wrong wallet</Link></>
+            ) : b.wallets.length === 0 ? (
+              <>No wallet on file for {handle ? `@${handle}` : "this account"} yet, so this shows what followers got. Wallets that bought just before the post are saved and appear on the scorecard as suspected once they repeat. {handle && <Link href={`/wallets/add?h=${encodeURIComponent(handle)}`}>Add a wallet with its source</Link>}</>
             ) : "Wallets as entered for this receipt. They count toward a scorecard only when each one has a public source."}
           </p>
         </section>

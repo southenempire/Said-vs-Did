@@ -10,7 +10,6 @@ export async function POST(req: Request) {
   const wallets = (body.wallets ?? []).filter((w) => BASE58.test(w)).slice(0, 10);
   if (!body.mint || !BASE58.test(body.mint)) return Response.json({ error: "mint must be a Solana address" }, { status: 400 });
   if (Number.isNaN(T) || T > Date.now()) return Response.json({ error: "calledAt must be a past ISO time" }, { status: 400 });
-  if (!wallets.length) return Response.json({ error: "Give at least one wallet" }, { status: 400 });
   try {
     return Response.json(await computeReceipt({ mint: body.mint, calledAt: T, wallets }));
   } catch (e) {
