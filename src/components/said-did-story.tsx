@@ -248,7 +248,14 @@ function Pfp({ handle, className }: { handle: string; className: string }) {
   const [ok, setOk] = useState(true);
   return ok ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className={className} src={`https://unavatar.io/x/${handle}`} alt="" onError={() => setOk(false)} />
+    <img
+      className={className}
+      src={`https://unavatar.io/x/${handle}`}
+      alt=""
+      onError={() => setOk(false)}
+      // The image can fail before React hydrates and attaches onError, so check it on mount too.
+      ref={(el) => { if (el && el.complete && el.naturalWidth === 0) setOk(false); }}
+    />
   ) : (
     <span className={`${className} pfp-fallback`}>{handle[0].toUpperCase()}</span>
   );
