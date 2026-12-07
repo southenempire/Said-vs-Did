@@ -1,6 +1,6 @@
 import "server-only";
 import { getOhlcv, getPoolTradesDeep, getTokenPrices, getTokenWithPools, type Candle } from "./coingecko";
-import { getWalletSwaps } from "./helius";
+import { getMintBuys, getWalletSwaps } from "./helius";
 import { buildReceipt, mergeSwaps, priceAt, type Receipt, type Swap } from "./engine";
 
 const H = 3600_000;
@@ -88,9 +88,7 @@ export async function computeReceipt(input: { mint: string; calledAt: number; wa
     chart: candles.filter((c) => c[0] * 1000 >= T - 6 * H).map((c) => [c[0] * 1000, c[4]]),
     coverage: { heliusComplete: helius.every((h) => h.complete), candleSource: "minute+hour" },
     attribution: "Data by CoinGecko",
-    preCallBuys: cgTrades
-      .filter((t) => t.kind === "buy" && !W.has(t.from) && t.ts < T && t.ts >= T - 30 * 60_000)
-      .map((t) => ({ wallet: t.from, tx: t.txHash, ts: t.ts, tokenAmount: t.tokenAmount, volumeUsd: t.volumeUsd })),
+    preCallBuys: await preCallBuys(mint, T, cgTrades, W, candles),
   };
 }
 
@@ -110,4 +108,23 @@ async function walletSwapsAroundCall(wallet: string, mint: string, T: number, no
   const later = await getWalletSwaps(wallet, mint, nearEnd + 1, Math.min(now, T + 7 * D), 5).catch(() => null);
   if (!later) return { swaps: near.swaps, complete: false };
   return { swaps: [...near.swaps, ...later.swaps], complete: near.complete && later.complete };
+}
+
+const PRE_WINDOW = 30 * 60_000;
+
+type CgTrade = Awaited<ReturnType<typeof getPoolTradesDeep>>[number];
+
+// Buys by other wallets in the 30 minutes before the post. CoinGecko's pool trades
+// only reach back about a day, so for older calls the mint's own history is read.
+async function preCallBuys(mint: string, T: number, cgTrades: CgTrade[], W: Set<string>, candles: Candle[]) {
+  const oldest = cgTrades.length ? Math.min(...cgTrades.map((t) => t.ts)) : Infinity;
+  if (oldest <= T - PRE_WINDOW) {
+    return cgTrades
+      .filter((t) => t.kind === "buy" && !W.has(t.from) && t.ts < T && t.ts >= T - PRE_WINDOW)
+      .map((t) => ({ wallet: t.from, tx: t.txHash, ts: t.ts, tokenAmount: t.tokenAmount, volumeUsd: t.volumeUsd }));
+  }
+  const buys = await getMintBuys(mint, T - PRE_WINDOW, T, 40).catch(() => []);
+  return buys
+    .filter((b) => !W.has(b.wallet))
+    .map((b) => ({ ...b, volumeUsd: b.tokenAmount * (priceAt(candles, b.ts) ?? 0) }));
 }

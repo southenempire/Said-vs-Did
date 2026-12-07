@@ -147,15 +147,16 @@ export function buildReceipt(input: {
     },
     verdict: "",
   };
-  receipt.verdict = verdictLine(receipt);
+  receipt.verdict = verdictLine(receipt, input.wallets.length === 0);
   return receipt;
 }
 
 /** Facts only. Never labels such as scam or rug. */
-export function verdictLine(r: Receipt): string {
+export function verdictLine(r: Receipt, noWallets = false): string {
   const parts: string[] = [];
   const i = r.insider;
-  if (i.swapsUsed === 0) parts.push("No swaps of this token from their listed wallets");
+  if (noWallets) parts.push("No wallet on file yet");
+  else if (i.swapsUsed === 0) parts.push("No swaps of this token from their listed wallets");
   else if (i.boughtBefore && i.hoursBeforeCall != null) parts.push(`Bought ${fmtDuration(i.hoursBeforeCall)} before calling`);
   else parts.push("No buy before the call");
 

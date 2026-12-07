@@ -33,8 +33,8 @@ async function ReceiptView({ searchParams }: { searchParams: PageProps<"/receipt
   const postUrl = one("u") || null;
   const postText = one("x").slice(0, 280) || null;
   const wallets = one("w").split(",").filter(Boolean);
-  if (!mint || Number.isNaN(T) || !wallets.length) {
-    return <Problem text="This receipt link is missing the token, the call time or the wallets." />;
+  if (!mint || Number.isNaN(T)) {
+    return <Problem text="This receipt link is missing the token or the call time." />;
   }
   let b: ReceiptBundle;
   try {

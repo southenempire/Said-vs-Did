@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { swapsFromHelius, type HeliusTx } from "../helius-parse";
+import { buysFromHelius, dropFrequentReceivers, swapsFromHelius, type HeliusTx } from "../helius-parse";
 
 const W = "Wa11et1111111111111111111111111111111111111";
 const M = "Mint111111111111111111111111111111111111111";
@@ -57,5 +57,29 @@ describe("swapsFromHelius", () => {
       M,
     );
     expect(s.map((x) => [x.signature, x.side, x.tokenAmount])).toEqual([["bonk", "buy", 14540.41]]);
+  });
+});
+
+describe("buysFromHelius", () => {
+  it("returns buys by each transaction's fee payer and ignores sells", () => {
+    const B = "Buyer11111111111111111111111111111111111111";
+    const S = "Seller1111111111111111111111111111111111111";
+    const txs: HeliusTx[] = [
+      { signature: "x", timestamp: 100, feePayer: B, transactionError: null, tokenTransfers: [{ fromUserAccount: "pool", toUserAccount: B, tokenAmount: 10, mint: M }, { fromUserAccount: B, toUserAccount: "pool", tokenAmount: 1, mint: "SOL" }] },
+      { signature: "y", timestamp: 110, feePayer: S, transactionError: null, tokenTransfers: [{ fromUserAccount: S, toUserAccount: "pool", tokenAmount: 4, mint: M }], nativeTransfers: [{ fromUserAccount: "pool", toUserAccount: S, amount: 1 }] },
+    ];
+    expect(buysFromHelius(txs, M)).toEqual([{ wallet: B, tx: "x", ts: 100_000, tokenAmount: 10 }]);
+  });
+});
+
+describe("dropFrequentReceivers", () => {
+  it("drops an account that receives in most transactions (a pool), keeps traders", () => {
+    const buys = Array.from({ length: 12 }, (_, i) => [
+      { wallet: "pool", tx: `t${i}` },
+      { wallet: `trader${i}`, tx: `t${i}` },
+    ]).flat();
+    const kept = dropFrequentReceivers(buys);
+    expect(kept.some((b) => b.wallet === "pool")).toBe(false);
+    expect(kept).toHaveLength(12);
   });
 });

@@ -136,6 +136,7 @@ export async function saveReceipt(input: {
   if (!dbEnabled()) return null;
   const { bundle: b } = input;
   const handle = input.handle ? normHandle(input.handle) : null;
+  if (handle && input.platform) await ensureInfluencer(handle, input.platform);
   const inf = handle ? await getInfluencer(handle) : null;
   // Counts toward the influencer's record only if every wallet is one of their sourced ones.
   const theirs = new Set(sourcedWallets(inf).map((w) => w.address));
@@ -257,6 +258,15 @@ export async function listLatestReceipts(limit = 6): Promise<LatestReceipt[]> {
 // ---------- wallet sourcing ----------
 
 export type SourceKind = "own_post" | "bio" | "sns" | "tracker" | "other";
+
+/** Creates the influencer row if new; never overwrites a name or platform. */
+async function ensureInfluencer(handle: string, platform: "x" | "telegram"): Promise<void> {
+  await rest("influencers?on_conflict=handle", {
+    method: "POST",
+    prefer: "return=minimal,resolution=ignore-duplicates",
+    body: JSON.stringify({ handle, name: handle, platform }),
+  });
+}
 
 /** Adds a wallet to an influencer (creating the influencer if new). Only call with a public source. */
 export async function addSourcedWallet(input: {

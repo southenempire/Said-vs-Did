@@ -53,3 +53,36 @@ export function swapsFromHelius(txs: HeliusTx[], wallet: string, mint: string): 
   }
   return out;
 }
+
+/**
+ * Buys of `mint` by anyone, from a page of the mint's own history. The buyer is any
+ * account whose balance of the mint went up in a transaction where the fee payer did
+ * not sell it (in a sell, the account that goes up is the pool). The receiver is used
+ * rather than the fee payer, because bundled buys often deliver to other wallets.
+ * Pool and vault accounts, which receive in many transactions, are dropped by the
+ * caller (dropFrequentReceivers).
+ */
+export function buysFromHelius(txs: HeliusTx[], mint: string): { wallet: string; tx: string; ts: number; tokenAmount: number }[] {
+  const out: { wallet: string; tx: string; ts: number; tokenAmount: number }[] = [];
+  for (const tx of txs) {
+    if (tx.transactionError) continue;
+    const net = new Map<string, number>();
+    for (const t of tx.tokenTransfers ?? []) {
+      if (t.mint !== mint) continue;
+      if (t.toUserAccount) net.set(t.toUserAccount, (net.get(t.toUserAccount) ?? 0) + t.tokenAmount);
+      if (t.fromUserAccount) net.set(t.fromUserAccount, (net.get(t.fromUserAccount) ?? 0) - t.tokenAmount);
+    }
+    if ((net.get(tx.feePayer) ?? 0) < 0) continue; // the fee payer sold: the receiver is the pool
+    for (const [wallet, amt] of net) if (amt > 1e-12) out.push({ wallet, tx: tx.signature, ts: tx.timestamp * 1000, tokenAmount: amt });
+  }
+  return out;
+}
+
+/** Drops accounts that receive in a large share of transactions: pools and vaults, not traders. */
+export function dropFrequentReceivers<T extends { wallet: string; tx: string }>(buys: T[], share = 0.2): T[] {
+  const txs = new Set(buys.map((b) => b.tx)).size;
+  if (txs < 10) return buys;
+  const per = new Map<string, Set<string>>();
+  for (const b of buys) per.set(b.wallet, (per.get(b.wallet) ?? new Set()).add(b.tx));
+  return buys.filter((b) => (per.get(b.wallet)?.size ?? 0) / txs <= share);
+}

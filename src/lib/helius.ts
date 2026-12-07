@@ -1,6 +1,6 @@
 import "server-only";
 import { env } from "./env";
-import { swapsFromHelius, type HeliusTx } from "./helius-parse";
+import { buysFromHelius, dropFrequentReceivers, swapsFromHelius, type HeliusTx } from "./helius-parse";
 import type { Swap } from "./engine";
 
 // Helius Enhanced Transactions: a wallet's history, newest first, parsed into swaps.
@@ -76,4 +76,34 @@ export async function getWalletSwaps(
     if (r[r.length - 1].timestamp * 1000 < fromMs) return { swaps: out, complete: true };
   }
   return { swaps: out, complete: false };
+}
+
+/**
+ * Buys of `mint` by any wallet between fromMs and toMs, newest first, from the mint's
+ * own history. Used for "bought just before the post" when CoinGecko's recent trades
+ * do not reach back to an older call.
+ */
+export async function getMintBuys(mint: string, fromMs: number, toMs: number, maxPages = 8) {
+  const out: ReturnType<typeof buysFromHelius> = [];
+  let before: string | undefined;
+  for (let i = 0; i < maxPages; i++) {
+    let r: HeliusPage;
+    try {
+      r = await page(mint, { "before-signature": before, "gte-time": Math.floor(fromMs / 1000), "lte-time": Math.ceil(toMs / 1000) });
+    } catch (e) {
+      if (e instanceof RateLimited && i > 0) break;
+      throw e;
+    }
+    if (!Array.isArray(r)) {
+      const next = r.error?.match(/before-signature` parameter set to ([1-9A-HJ-NP-Za-km-z]+)/)?.[1];
+      if (!next) break;
+      before = next;
+      continue;
+    }
+    if (r.length === 0) break;
+    out.push(...buysFromHelius(r, mint).filter((b) => b.ts >= fromMs && b.ts < toMs));
+    before = r[r.length - 1].signature;
+    if (r[r.length - 1].timestamp * 1000 < fromMs) break;
+  }
+  return dropFrequentReceivers(out);
 }
