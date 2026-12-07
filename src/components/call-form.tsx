@@ -35,8 +35,23 @@ export function CallForm() {
     setBusy(true);
     try {
       let r = ingest;
+      if (!r && tab === "post") {
+        const q = url.trim();
+        // A bare contract address: switch to the address form with it filled in.
+        if (BASE58.test(q)) { setMint(q); setTab("ca"); setBusy(false); return; }
+        // @handle: their scorecard.
+        if (/^@[A-Za-z0-9_]{1,15}$/.test(q)) { router.push(`/scorecards/${q.slice(1).toLowerCase()}`); return; }
+        // $TICKER: the newest stored receipt for it.
+        if (/^\$?[A-Za-z0-9]{1,16}$/.test(q) && !/^https?:/i.test(q)) {
+          const res = await fetch(`/api/lookup?symbol=${encodeURIComponent(q.replace(/^\$/, ""))}`);
+          const j = (await res.json()) as { id?: string; error?: string };
+          if (j.id) { router.push(`/r/${j.id}`); return; }
+          throw new Error(`No receipt for $${q.replace(/^\$/, "").toUpperCase()} yet. Paste the post that called it, so we know the exact minute.`);
+        }
+        if (!/^(https?:\/\/)?(www\.)?(x\.com|twitter\.com|t\.me)\//i.test(q)) throw new Error("Paste an x.com or t.me post link, a $cashtag, an @handle or a contract address.");
+      }
       if (!r) {
-        const body = tab === "post" ? { url } : { mint: mint.trim(), handle, calledAt: when ? new Date(when).toISOString() : undefined };
+        const body = tab === "post" ? { url: /^https?:/i.test(url.trim()) ? url.trim() : `https://${url.trim()}` } : { mint: mint.trim(), handle, calledAt: when ? new Date(when).toISOString() : undefined };
         const res = await fetch("/api/ingest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
         r = (await res.json()) as Ingest;
         if (!res.ok) throw new Error(r.error ?? "Could not read that call");
@@ -63,24 +78,15 @@ export function CallForm() {
     }
   }
 
-  const tabStyle = (on: boolean): React.CSSProperties => ({
-    minHeight: 44, padding: "0 14px", borderRadius: 8, cursor: "pointer", fontSize: 14,
-    border: `1px solid ${on ? "var(--ink)" : "var(--line)"}`, background: on ? "var(--inv)" : "var(--surface)",
-    color: on ? "var(--inv-ink)" : "var(--ink)", fontWeight: on ? 600 : 500,
-  });
   const needWallets = error?.startsWith("No sourced wallets");
 
   return (
-    <form onSubmit={submit} className="rise" style={{ ["--d" as string]: ".25s", marginTop: 36, border: "2px solid var(--ink)", borderRadius: 16, padding: 18, background: "var(--surface)", boxShadow: "6px 6px 0 var(--ink)" }}>
-      <div role="tablist" aria-label="Input type" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
-        <button type="button" role="tab" aria-selected={tab === "post"} onClick={() => { setTab("post"); setIngest(null); setPicked(null); }} style={tabStyle(tab === "post")}>X or Telegram post</button>
-        <button type="button" role="tab" aria-selected={tab === "ca"} onClick={() => { setTab("ca"); setIngest(null); setPicked(null); }} style={tabStyle(tab === "ca")}>Contract address + handle</button>
-      </div>
-      <div key={tab} className="rise" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+    <form onSubmit={submit} className="rise" style={{ ["--d" as string]: ".25s", marginTop: 28, border: "2px solid var(--ink)", borderRadius: 16, padding: 10, background: "var(--surface)", boxShadow: "6px 6px 0 var(--ink)" }}>
+      <div key={tab} className="rise" style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
         {tab === "post" ? (
           <>
-            <label htmlFor="post" className="sr-only">Post link</label>
-            <input id="post" className="field mono" type="url" required placeholder="https://x.com/handle/status/…" value={url} onChange={(e) => { setUrl(e.target.value); setIngest(null); setPicked(null); }} style={{ flex: "999 1 420px", minHeight: 56 }} />
+            <label htmlFor="post" className="sr-only">Post link, $cashtag, @handle or contract address</label>
+            <input id="post" className="field mono" type="text" inputMode="url" autoComplete="off" spellCheck={false} required placeholder="Paste a tweet or $cashtag…" value={url} onChange={(e) => { setUrl(e.target.value); setIngest(null); setPicked(null); }} style={{ flex: "999 1 240px", minHeight: 60, fontSize: 17, border: 0 }} />
           </>
         ) : (
           <>
@@ -92,7 +98,7 @@ export function CallForm() {
             <input id="when" className="field" type="datetime-local" required value={when} onChange={(e) => { setWhen(e.target.value); setIngest(null); }} style={{ flex: "1 1 200px", minHeight: 56 }} />
           </>
         )}
-        <button type="submit" className="cta lift" disabled={busy} style={{ flex: "0 0 auto", minHeight: 56, fontSize: 17, whiteSpace: "nowrap", padding: "0 26px" }}>{busy ? "Reading the chain…" : <>Get the receipt <span className="ar" aria-hidden="true">→</span></>}</button>
+        <button type="submit" className="cta lift" disabled={busy} style={{ flex: "0 0 auto", minHeight: 60, fontSize: 17, whiteSpace: "nowrap", padding: "0 26px" }}>{busy ? "Reading the chain…" : <>Get the receipt <span className="ar" aria-hidden="true">→</span></>}</button>
       </div>
       {ingest && !ingest.tokens.length && !!ingest.candidates?.length && (
         <fieldset className="rise" style={{ marginTop: 14, border: "1px solid var(--line)", borderRadius: 12, padding: "12px 14px" }}>
@@ -122,7 +128,15 @@ export function CallForm() {
         </div>
       )}
       {error && <p role="alert" style={{ margin: "12px 2px 0", fontSize: 14, color: "var(--did)" }}>{error}</p>}
-      <p style={{ margin: "12px 2px 0", fontSize: 14, color: "var(--mute)" }}>Post time comes from the X post ID, so no X login is needed. A $CASHTAG alone shows you the matching tokens to pick from; we never pick silently.</p>
+      <p style={{ margin: "10px 4px 0", fontSize: 13, color: "var(--mute)" }}>
+        X or Telegram link, $CASHTAG, @handle{" "}
+        {tab === "post" ? (
+          <>or <button type="button" className="linkish" onClick={() => { setTab("ca"); setIngest(null); setPicked(null); }}>a contract address and time</button></>
+        ) : (
+          <>· <button type="button" className="linkish" onClick={() => { setTab("post"); setIngest(null); setPicked(null); }}>back to post link</button></>
+        )}
+        . Post time comes from the post ID, so no X login is needed.
+      </p>
     </form>
   );
 }
