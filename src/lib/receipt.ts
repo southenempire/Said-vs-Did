@@ -65,7 +65,7 @@ export async function computeReceipt(input: { mint: string; calledAt: number; wa
     receiptCandles(pool.address, mint, T, now),
     getTokenPrices([mint]).catch(() => ({}) as Record<string, number>),
     getPoolTradesDeep(pool.address, mint).catch(() => []),
-    Promise.all(wallets.map((w) => getWalletSwaps(w, mint, T - LOOKBACK, Math.min(now, T + 7 * D)))),
+    Promise.all(wallets.map((w) => walletSwapsAroundCall(w, mint, T, now))),
   ]);
 
   const W = new Set(wallets);
@@ -98,4 +98,15 @@ export class ReceiptError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
+}
+
+// Busy wallets trade thousands of times a week. Read the part that decides the
+// verdict first (entry before the call, exits in the first day), then the rest of
+// the week, so a page limit cuts the least important part.
+async function walletSwapsAroundCall(wallet: string, mint: string, T: number, now: number) {
+  const nearEnd = Math.min(now, T + D);
+  const near = await getWalletSwaps(wallet, mint, T - LOOKBACK, nearEnd, 15);
+  if (nearEnd >= now) return near;
+  const later = await getWalletSwaps(wallet, mint, nearEnd + 1, Math.min(now, T + 7 * D), 5);
+  return { swaps: [...near.swaps, ...later.swaps], complete: near.complete && later.complete };
 }
