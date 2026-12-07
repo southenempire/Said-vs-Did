@@ -3,8 +3,7 @@ import Link from "next/link";
 import { CallForm } from "@/components/call-form";
 import { Words } from "@/components/odo";
 import { listLatestReceipts } from "@/lib/db";
-import { fmtPct, short } from "@/lib/format";
-import { CgCredit } from "@/components/cg-credit";
+import { fmtPct } from "@/lib/format";
 
 const why = "Every call leaves a trail onchain. We read the trail back to you, minute by minute, with the receipts.".split(" ");
 const steps = [
@@ -52,38 +51,7 @@ export default function Home() {
           ))}
         </p>
       </section>
-      <section aria-labelledby="recent" style={{ marginTop: 56 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-          <h2 id="recent" className="display" style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Latest receipts</h2>
-          <span style={{ fontSize: 13, color: "var(--mute)" }}><CgCredit /></span>
-        </div>
-        <Suspense fallback={<p style={{ color: "var(--mute)", margin: 0 }}>Loading…</p>}>
-          <Latest />
-        </Suspense>
-      </section>
     </main>
-  );
-}
-
-async function Latest() {
-  const rows = await listLatestReceipts(6).catch(() => []);
-  if (!rows.length) return <p style={{ color: "var(--mute)", margin: 0 }}>No receipts yet. Paste a call above to make the first one.</p>;
-  return (
-    <div>
-      {rows.map((r, i) => {
-        const v = r.follower_24h_pct;
-        return (
-          <Link key={r.id} href={`/r/${r.id}`} className="row rise" style={{ ["--d" as string]: `${(0.2 + i * 0.08).toFixed(2)}s`, display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,0.7fr) minmax(0,2fr) auto", gap: 16, alignItems: "center", padding: "14px 4px", borderBottom: "1px solid var(--line)", color: "var(--ink)", textDecoration: "none" }}>
-            <span style={{ fontWeight: 600 }}>{r.call?.handle ? `@${r.call.handle}` : "Unknown caller"}</span>
-            <span className="mono" style={{ fontSize: 14 }}>${r.call?.symbol ?? short(r.call?.mint ?? "")}</span>
-            <span style={{ fontSize: 14, color: "var(--mute)" }}>{r.verdict}</span>
-            <span className="mono" style={{ fontWeight: 600, fontSize: 15, whiteSpace: "nowrap", textAlign: "right", color: v == null ? "var(--mute)" : v < 0 ? "var(--did)" : "var(--said)" }}>
-              {v == null ? "24h pending" : `${fmtPct(v)} at 24h`}
-            </span>
-          </Link>
-        );
-      })}
-    </div>
   );
 }
 
