@@ -1,5 +1,6 @@
 import { CallForm } from "@/components/call-form";
 import { HomeHero } from "@/components/live-receipt";
+import { SaidDidStory } from "@/components/said-did-story";
 import { FEATURED } from "@/data/featured";
 
 const why = "Every call leaves a trail onchain. We read the trail back to you, minute by minute, with the receipts.".split(" ");
@@ -13,7 +14,8 @@ const steps = [
 export default function Home() {
   return (
     <main style={{ maxWidth: 1240, margin: "0 auto", padding: "44px max(5vw,16px) 56px" }}>
-      <HomeHero featured={FEATURED} form={<CallForm />} />
+      <SaidDidStory f={FEATURED[0]} form={<CallForm />} />
+      <HomeHero featured={FEATURED} />
       <section aria-labelledby="how" style={{ marginTop: 56 }}>
         <h2 id="how" className="display" style={{ margin: "0 0 18px", fontSize: 22, fontWeight: 700 }}>What happens when you paste</h2>
         <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 16 }}>

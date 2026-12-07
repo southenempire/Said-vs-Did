@@ -15,12 +15,16 @@ export type Featured = {
   postUrl: string;
   postText: string;
   calledAt: number;
+  /** USD price at the post (last close before it). */
+  callPriceUsd: number;
   sha256: string;
   wallets: number;
   insider: Pick<Receipt["insider"], "boughtBefore" | "hoursBeforeCall" | "entryVsCallPct" | "soldPct" | "firstSellAfterCallMin" | "swapsUsed">;
   follower: Pick<Receipt["follower"], "returnsPct" | "maxDrawdownPct">;
   chart: [number, number][];
   swaps: ["buy" | "sell", number][];
+  /** Token amount of each swap, same order as swaps. */
+  amounts: number[];
 };
 
 const pairs = (flat: number[]): [number, number][] => {
@@ -39,6 +43,7 @@ export const FEATURED: Featured[] = [
     postUrl: "https://x.com/ratwizardx/status/2129304555640995964",
     postText: "Really like the branding and tech on $THICC, posted a thesis on pump.\n\ntech seems to work well too",
     calledAt: 1796500741287,
+    callPriceUsd: 0.000024799313257323636,
     sha256: "fa79c8f36b4c768ff16f2fd1066e688a544f8a3313875cd69082efe530a2038a",
     wallets: 1,
     insider: {
@@ -75,6 +80,7 @@ export const FEATURED: Featured[] = [
       ["buy", -17.4], ["buy", -17.4], ["buy", -16.9], ["buy", -1.5], ["sell", 35.1], ["buy", 39.2], ["sell", 43.9], ["sell", 49.2],
       ["buy", 1076.2], ["buy", 1088.5], ["buy", 1295.4], ["buy", 1392.4],
     ],
+    amounts: [9966170.264453, 4532981.708754, 4252589.78502, 7066481.34718, 6684749.767084, 5576840.601109, 5789267.87609, 49826.184646, 55610.675723, 55667.831836, 58555.250484, 558004.870747, 13062366.02695, 1563.963556, 13063929.990506, 1990353.178206, 17336445.366625, 9074578.227004, 2535.366067, 3306.020472],
   },
   {
     id: "36f658d0-6b44-4674-b789-60359490e850",
@@ -85,6 +91,7 @@ export const FEATURED: Featured[] = [
     postUrl: "https://x.com/GoatGems/status/2127802698787647899",
     postText: "IM BUYING MORE solana:GypauPHXHwqFMp2RhPKBvTq9qqmYUbBXvUSmsXbgpump HERE\n\n⚡️at 60k - 100x BOOST + ADS + CALLERS WILL BE PAID",
     calledAt: 1796142670710,
+    callPriceUsd: 0.000047773115242140325,
     sha256: "1c07967ff12233c82fc8ee9f09d551397374be2038b95348f2729c87f9c89021",
     wallets: 0,
     insider: { boughtBefore: false, hoursBeforeCall: null, entryVsCallPct: null, soldPct: { h1: 0, h24: 0, d7: 0 }, firstSellAfterCallMin: null, swapsUsed: 0 },
@@ -110,6 +117,7 @@ export const FEATURED: Featured[] = [
       1337.8, 0.075, 1348.8, 0.073, 1355.8, 0.073, 1369.8, 0.073, 1380.8, 0.073, 1405.8, 0.073, 1419.8, 0.073, 1425.8, 0.074,
     ]),
     swaps: [],
+    amounts: [],
   },
   {
     id: "31dbc1a5-7576-4756-8059-fd920ad32424",
@@ -120,6 +128,7 @@ export const FEATURED: Featured[] = [
     postUrl: "https://x.com/serenaonchain/status/2123376847694008689",
     postText: "You are not ready for $DCTY to break $20M\n\nYou are not ready!\n\nThis is it!\n\nAny price below 100M is free",
     calledAt: 1795087465581,
+    callPriceUsd: 0.017998786892165306,
     sha256: "3e44fe4dab64e3c259ac10c32bdc32825f9b7fcb5e6e5072ced4373e7d07f5a1",
     wallets: 0,
     insider: { boughtBefore: false, hoursBeforeCall: null, entryVsCallPct: null, soldPct: { h1: 0, h24: 0, d7: 0 }, firstSellAfterCallMin: null, swapsUsed: 0 },
@@ -148,5 +157,6 @@ export const FEATURED: Featured[] = [
       1350.6, 0.225, 1356.6, 0.226, 1375.6, 0.207, 1382.6, 0.207, 1400.6, 0.228, 1414.6, 0.226, 1430.6, 0.189,
     ]),
     swaps: [],
+    amounts: [],
   },
 ];

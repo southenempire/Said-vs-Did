@@ -37,16 +37,20 @@ const priceAtOf = (chart: [number, number][]) => (m: number) => {
   return v;
 };
 
-export function HomeHero({ featured, form }: { featured: Featured[]; form: React.ReactNode }) {
+export function HomeHero({ featured, form }: { featured: Featured[]; form?: React.ReactNode }) {
   const [idx, setIdx] = useState(0);
   const [run, setRun] = useState(0);
   const f = featured[idx];
   return (
     <>
-      <section className="rx-ask" aria-labelledby="ask-h">
-        <h1 id="ask-h" className="display rx-h1">Paste a call. See what their wallet did.</h1>
-        <div className="rx-form">{form}</div>
-      </section>
+      {form ? (
+        <section className="rx-ask" aria-labelledby="ask-h">
+          <h1 id="ask-h" className="display rx-h1">Paste a call. See what their wallet did.</h1>
+          <div className="rx-form">{form}</div>
+        </section>
+      ) : (
+        <h2 className="display rx-h2">More receipts. Pick one.</h2>
+      )}
 
       <section className="rx" aria-label={`Receipt: @${f.handle} called $${f.symbol}`}>
         <div className="rx-bar">
