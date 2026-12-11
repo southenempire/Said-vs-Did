@@ -103,9 +103,9 @@ export class ReceiptError extends Error {
 // the week, so a page limit cuts the least important part.
 async function walletSwapsAroundCall(wallet: string, mint: string, T: number, now: number) {
   const nearEnd = Math.min(now, T + D);
-  const near = await getWalletSwaps(wallet, mint, T - LOOKBACK, nearEnd, 15);
+  const near = await getWalletSwaps(wallet, mint, T - LOOKBACK, nearEnd, 30);
   if (nearEnd >= now) return near;
-  const later = await getWalletSwaps(wallet, mint, nearEnd + 1, Math.min(now, T + 7 * D), 5).catch(() => null);
+  const later = await getWalletSwaps(wallet, mint, nearEnd + 1, Math.min(now, T + 7 * D), 10).catch(() => null);
   if (!later) return { swaps: near.swaps, complete: false };
   return { swaps: [...near.swaps, ...later.swaps], complete: near.complete && later.complete };
 }
@@ -123,7 +123,7 @@ async function preCallBuys(mint: string, T: number, cgTrades: CgTrade[], W: Set<
       .filter((t) => t.kind === "buy" && !W.has(t.from) && t.ts < T && t.ts >= T - PRE_WINDOW)
       .map((t) => ({ wallet: t.from, tx: t.txHash, ts: t.ts, tokenAmount: t.tokenAmount, volumeUsd: t.volumeUsd }));
   }
-  const buys = await getMintBuys(mint, T - PRE_WINDOW, T, 40).catch(() => []);
+  const buys = await getMintBuys(mint, T - PRE_WINDOW, T, 60).catch(() => []);
   return buys
     .filter((b) => !W.has(b.wallet))
     .map((b) => ({ ...b, volumeUsd: b.tokenAmount * (priceAt(candles, b.ts) ?? 0) }));

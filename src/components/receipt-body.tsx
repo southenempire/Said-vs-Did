@@ -88,7 +88,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
         </div>
         <div className="chart-scroll"><div><ReceiptChart chart={b.chart} swaps={b.swaps} calledAt={b.calledAt} /></div></div>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 8, fontSize: 13, color: "var(--mute)" }}>
-          <span>{b.pool?.name ?? "Top pool"} · {b.coverage.heliusComplete ? "full wallet history in window" : "busy wallet: history read up to 2,000 transactions"}</span>
+          <span>{b.pool?.name ?? "Top pool"} · {b.coverage.heliusComplete ? "full wallet history in window" : "busy wallet: history read up to 4,000 transactions"}</span>
           <CgCredit suffix="onchain pool trades and OHLCV" />
         </div>
       </section>
