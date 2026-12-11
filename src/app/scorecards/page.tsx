@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listStats } from "@/lib/db";
 import { fmtPct } from "@/lib/format";
 import { fmtDate, initials } from "@/lib/stats-format";
+import { Avatar } from "@/components/avatar";
 
 export default function Scorecards() {
   return (
@@ -27,7 +28,7 @@ async function List() {
         <li key={r.id}>
           <Link href={`/scorecards/${r.handle}`} className="card lift" style={{ display: "block", padding: 20, color: "var(--ink)", textDecoration: "none" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span aria-hidden="true" className="display" style={{ width: 40, height: 40, borderRadius: 99, background: "var(--soft)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{initials(r.handle)}</span>
+              <Avatar handle={r.handle} size={40} platform={r.platform === "telegram" ? "telegram" : "x"} fallback={initials(r.handle)} />
               <div>
                 <div style={{ fontWeight: 600 }}>@{r.handle}</div>
                 <div style={{ fontSize: 13, color: "var(--mute)" }}>{r.wallets} sourced wallet{r.wallets === 1 ? "" : "s"}</div>

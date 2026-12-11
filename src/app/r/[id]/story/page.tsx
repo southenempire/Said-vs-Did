@@ -7,6 +7,7 @@ import { ReceiptChart } from "@/components/receipt-chart";
 import { Words } from "@/components/odo";
 import { initials } from "@/lib/stats-format";
 import { CgCredit } from "@/components/cg-credit";
+import { Avatar } from "@/components/avatar";
 
 // Receipt story (ReceiptStory.dc.html): the stored receipt replayed step by step as
 // you scroll. Text rises in, and the picture for each step slides in from alternating
@@ -184,7 +185,7 @@ async function Story({ params }: { params: PageProps<"/r/[id]/story">["params"] 
                 {s.visual.kind === "post" ? (
                   <div style={{ ...card, padding: 28 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <div aria-hidden="true" className="display" style={{ width: 48, height: 48, borderRadius: "50%", background: "#2B4BFF", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 18 }}>{initials(handle ?? b.token.symbol)}</div>
+                      <Avatar handle={handle} size={48} platform={r.call?.platform === "telegram" ? "telegram" : "x"} fallback={initials(handle ?? b.token.symbol)} />
                       <div>
                         <div style={{ fontWeight: 600 }}>{handle ? `@${handle}` : "Caller"}</div>
                         <div style={{ fontSize: 14, color: "var(--mute)" }}>{r.call?.platform === "telegram" ? "Telegram" : "X"} · {date}</div>

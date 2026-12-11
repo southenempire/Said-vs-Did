@@ -11,6 +11,7 @@ import { initials } from "@/lib/stats-format";
 import { CgCredit } from "@/components/cg-credit";
 import { MintFactsRow } from "@/components/mint-facts";
 import { TopHolders } from "@/components/top-holders";
+import { Avatar } from "@/components/avatar";
 
 // The full receipt (Receipt.dc.html), shared by /receipt (fresh) and /r/[id] (stored).
 export type StoredMeta = { id: string; sha256: string; anchorSignature: string | null; computedAt: string };
@@ -43,9 +44,7 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
         <section aria-label="The call" className="rise panel" style={{ ["--d" as string]: ".05s", flex: "1 1 min(340px, 100%)", minWidth: 0 }}>
           <div style={{ fontSize: 13, color: "var(--mute)", marginBottom: 8 }}>What they said</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div aria-hidden="true" className="display" style={{ width: 44, height: 44, borderRadius: "50%", background: "#2B4BFF", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 18 }}>
-              {initials(handle ?? b.token.symbol)}
-            </div>
+            <Avatar handle={handle} size={44} platform={platform === "Telegram" ? "telegram" : "x"} fallback={initials(handle ?? b.token.symbol)} />
             <div>
               {handle ? <Link href={`/scorecards/${handle}`} style={{ fontWeight: 600, color: "var(--ink)" }}>@{handle}</Link> : <span style={{ fontWeight: 600 }}>Unknown caller</span>}
               <div style={{ fontSize: 13, color: "var(--mute)" }}>{platform} · {when} UTC</div>
