@@ -87,6 +87,12 @@ export async function listInfluencerReceipts(influencerId: string, limit = 50): 
   );
 }
 
+/** One row per stored receipt, for the home page's headline finding (see findings.ts). */
+export async function listCallFacts(): Promise<import("./findings").CallFact[]> {
+  if (!dbEnabled()) return [];
+  return rest("receipts?select=call_id,computed_at,follower_24h_pct,bought_before,sold_within_24h,sourced,call:calls(handle)&limit=5000");
+}
+
 export async function reportWallet(address: string, reason: string, evidenceUrl: string | null): Promise<boolean> {
   if (!dbEnabled()) return false;
   await rest("wallet_reports", {
