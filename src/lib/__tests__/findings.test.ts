@@ -16,6 +16,14 @@ describe("summarize", () => {
     expect(f).toMatchObject({ calls: 2, callers: 2, scored: 2, down24: 2, median24: -35 });
   });
 
+  it("reports the median's own sample: calls with no 24h return yet are left out", () => {
+    const f = summarize([
+      row({ call_id: "a", handle: "x", follower_24h_pct: -10 }),
+      row({ call_id: "b", handle: "y", follower_24h_pct: null }),
+    ]);
+    expect(f).toMatchObject({ calls: 2, callers: 2, scored: 1, scoredCallers: 1, median24: -10 });
+  });
+
   it("leaves out the demo wallet and counts wallet facts only for sourced calls", () => {
     const f = summarize([
       row({ call_id: "a", handle: "southen13", sourced: true, bought_before: true, sold_within_24h: true }),

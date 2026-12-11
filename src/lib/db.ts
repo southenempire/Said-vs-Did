@@ -90,7 +90,15 @@ export async function listInfluencerReceipts(influencerId: string, limit = 50): 
 /** One row per stored receipt, for the home page's headline finding (see findings.ts). */
 export async function listCallFacts(): Promise<import("./findings").CallFact[]> {
   if (!dbEnabled()) return [];
-  return rest("receipts?select=call_id,computed_at,follower_24h_pct,bought_before,sold_within_24h,sourced,call:calls(handle)&limit=5000");
+  const out: import("./findings").CallFact[] = [];
+  const page = 1000;
+  for (let offset = 0; ; offset += page) {
+    const rows = await rest<import("./findings").CallFact[]>(
+      `receipts?select=call_id,computed_at,follower_24h_pct,bought_before,sold_within_24h,sourced,call:calls(handle)&order=computed_at.desc,id.asc&limit=${page}&offset=${offset}`,
+    );
+    out.push(...rows);
+    if (rows.length < page) return out;
+  }
 }
 
 export async function reportWallet(address: string, reason: string, evidenceUrl: string | null): Promise<boolean> {

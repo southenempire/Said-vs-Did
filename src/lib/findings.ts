@@ -17,8 +17,9 @@ export type CallFact = {
 export type Finding = {
   calls: number;
   callers: number;
-  /** Calls with a 24h follower return. */
+  /** Calls with a 24h follower return, and the callers behind them. */
   scored: number;
+  scoredCallers: number;
   /** Of those, how many were down after 24 hours. */
   down24: number;
   median24: number | null;
@@ -37,14 +38,17 @@ export function summarize(rows: CallFact[]): Finding {
     if (!prev || r.computed_at > prev.computed_at) latest.set(r.call_id, r);
   }
   const calls = [...latest.values()];
-  const r24 = calls.map((c) => c.follower_24h_pct).filter((v): v is number => v != null && Number.isFinite(v)).sort((a, b) => a - b);
+  const has24 = (c: CallFact) => c.follower_24h_pct != null && Number.isFinite(c.follower_24h_pct);
+  const handles = (cs: CallFact[]) => new Set(cs.map((c) => c.call?.handle?.toLowerCase()).filter(Boolean)).size;
+  const r24 = calls.filter(has24).map((c) => c.follower_24h_pct as number).sort((a, b) => a - b);
   const mid = r24.length >> 1;
   const median24 = r24.length ? (r24.length % 2 ? r24[mid] : (r24[mid - 1] + r24[mid]) / 2) : null;
   const src = calls.filter((c) => c.sourced);
   return {
     calls: calls.length,
-    callers: new Set(calls.map((c) => c.call?.handle?.toLowerCase()).filter(Boolean)).size,
+    callers: handles(calls),
     scored: r24.length,
+    scoredCallers: handles(calls.filter(has24)),
     down24: r24.filter((v) => v < 0).length,
     median24,
     sourced: src.length,

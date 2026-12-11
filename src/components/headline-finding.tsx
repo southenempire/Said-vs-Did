@@ -27,7 +27,7 @@ export async function HeadlineFinding() {
         <span style={{ color: "var(--did)" }}>{f.down24} of {f.scored}</span> calls left a follower down 24 hours later.
       </h2>
       <p style={{ margin: "14px 0 0", fontSize: 17, maxWidth: "70ch" }}>
-        Buying one minute after the post, the median call was {fmtPct(f.median24)} a day later, across {plural(f.calls, "call")} from {plural(f.callers, "caller")}.
+        Buying one minute after the post, the median call was {fmtPct(f.median24)} a day later, across those {plural(f.scored, "call")} from {plural(f.scoredCallers, "caller")}.
         {f.sourced > 0 && (
           <> Where we hold the caller&apos;s sourced wallet ({plural(f.sourced, "call")}), they had bought before posting in {f.boughtBefore} and sold within 24 hours in {f.soldWithin24h}.</>
         )}{" "}
