@@ -343,3 +343,10 @@ export async function findReceiptBySymbol(symbol: string): Promise<{ id: string;
   );
   return rows[0] ? { id: rows[0].id, handle: rows[0].call?.handle ?? null } : null;
 }
+
+// Wallets that bought this token in the 30 minutes before any saved call of it.
+export async function preCallBuyersForMint(mint: string): Promise<Set<string>> {
+  if (!dbEnabled()) return new Set();
+  const rows = await rest<{ wallet: string }[]>(`pre_call_buys?mint=eq.${enc(mint)}&select=wallet&limit=1000`).catch(() => []);
+  return new Set(rows.map((r) => r.wallet));
+}

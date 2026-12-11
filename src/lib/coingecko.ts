@@ -239,3 +239,18 @@ export async function searchSolanaTokens(ticker: string, calledAt?: number): Pro
   }
   return [...best.values()].sort((a, b) => Number(b.listed) - Number(a.listed) || b.volume24hUsd - a.volume24hUsd).slice(0, 5);
 }
+
+export type TopHolder = { rank: number; address: string; label: string | null; percentage: number; valueUsd: number | null };
+
+// Top holders now (CoinGecko onchain, Beta, paid plans). Not part of the hashed receipt.
+export async function getTopHolders(mint: string, count = 20): Promise<{ holders: TopHolder[]; updatedAt: string | null }> {
+  type Raw = { rank: number; address: string; label: string | null; percentage: string | null; value: string | null };
+  const r = await cgGet<{ data: { attributes: { last_updated_at?: string; holders: Raw[] } } }>(
+    `/onchain/networks/solana/tokens/${mint}/top_holders`, { holders: count }, 600,
+  );
+  const a = r.data.attributes;
+  return {
+    updatedAt: a.last_updated_at ?? null,
+    holders: a.holders.map((h) => ({ rank: h.rank, address: h.address, label: h.label, percentage: Number(h.percentage ?? 0), valueUsd: h.value == null ? null : Number(h.value) })),
+  };
+}
