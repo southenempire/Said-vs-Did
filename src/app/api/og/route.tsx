@@ -4,13 +4,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { computeReceipt } from "@/lib/receipt";
 import { getReceipt } from "@/lib/db";
+import { SITE_URL } from "@/lib/site";
 
 // Fonts (all SIL OFL), shipped with the route so the card matches the site.
 const font = (f: string) => readFile(join(process.cwd(), "src/app/api/og/fonts", f));
 const fonts = Promise.all([
   font("SpaceGrotesk-Bold.ttf"), font("SpaceGrotesk-Medium.woff"), font("Inter-Regular.woff"), font("Inter-SemiBold.woff"), font("JetBrainsMono-Regular.woff"),
 ]);
-const SITE = process.env.SITE_URL ?? "https://said-vs-did-tau.vercel.app";
+const SITE = SITE_URL;
 
 // 1200×630 share card for X: SAID on the left, DID on the right, as in ShareCard.dc.html.
 // Query: ?id=<stored receipt id>, or the same as /receipt (mint, t, w, h).
