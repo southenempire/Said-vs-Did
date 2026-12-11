@@ -4,6 +4,7 @@ import { listStats, type InfluencerStats } from "@/lib/db";
 import { fmtPct } from "@/lib/format";
 import { Words } from "@/components/odo";
 import { CgCredit } from "@/components/cg-credit";
+import { Avatar } from "@/components/avatar";
 
 // Leaderboard (Leaderboard.dc.html).
 const SORTS = [
@@ -102,7 +103,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
               return (
                 <tr key={r.id} className="row rise" style={{ ["--d" as string]: `${(0.35 + k * 0.05).toFixed(2)}s`, borderTop: "1px solid var(--line)" }}>
                   <td className="mono" style={{ padding: "12px 16px", fontWeight: 600, color: "var(--mute)" }}>{k + 1}</td>
-                  <td style={{ padding: "12px 8px" }}><Link href={`/scorecards/${r.handle}`} style={{ fontWeight: 600, color: "var(--ink)" }}>@{r.handle}</Link>{!r.wallets && <NoWallet />}</td>
+                  <td style={{ padding: "12px 8px" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10, verticalAlign: "middle" }}><Avatar handle={r.handle} size={28} platform={r.platform === "telegram" ? "telegram" : "x"} /><Link href={`/scorecards/${r.handle}`} style={{ fontWeight: 600, color: "var(--ink)" }}>@{r.handle}</Link></span>{!r.wallets && <NoWallet />}</td>
                   <td className="mono" style={{ padding: "12px 8px", textAlign: "right" }}>{r.calls}</td>
                   <td className="mono" style={{ padding: "12px 8px", textAlign: "right", fontWeight: 600, whiteSpace: "nowrap", color: med == null ? "var(--mute)" : med < 0 ? "var(--did)" : "var(--said)" }}>{fmtPct(med)}</td>
                   <td style={{ padding: "12px 8px" }}>{r.wallets ? <Bar v={pct(r.bought_before, r.calls)} color="var(--said)" d={bd} /> : <Dash />}</td>
