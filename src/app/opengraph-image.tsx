@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { SITE_HOST } from "@/lib/site";
 
 export const alt = "Said vs Did: they said buy, here is what their wallet did";
 export const size = { width: 1200, height: 630 };
@@ -24,7 +25,7 @@ export default async function Image() {
           <div style={{ fontSize: 30, color: "#55555A" }}>Onchain receipts for influencer token calls on Solana</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: "#55555A" }}>
-          <span>said-vs-did-tau.vercel.app</span>
+          <span>{SITE_HOST}</span>
           <span>Data provided by CoinGecko</span>
         </div>
       </div>

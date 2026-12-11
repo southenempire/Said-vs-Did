@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], weight: ["500", "700"] });
@@ -10,7 +11,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono-jb", subsets: ["latin"], we
 const description = "They said buy. Here is what their wallet did. Onchain receipts for influencer token calls on Solana. Data provided by CoinGecko.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? "https://said-vs-did-tau.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Said vs Did", template: "%s · Said vs Did" },
   description,
   applicationName: "Said vs Did",
