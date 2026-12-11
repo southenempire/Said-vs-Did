@@ -10,6 +10,7 @@ import { Odo } from "@/components/odo";
 import { initials } from "@/lib/stats-format";
 import { CgCredit } from "@/components/cg-credit";
 import { MintFactsRow } from "@/components/mint-facts";
+import { TopHolders } from "@/components/top-holders";
 
 // The full receipt (Receipt.dc.html), shared by /receipt (fresh) and /r/[id] (stored).
 export type StoredMeta = { id: string; sha256: string; anchorSignature: string | null; computedAt: string };
@@ -149,6 +150,8 @@ export function ReceiptBody({ b, handle, postUrl, postText, ogUrl, inf, stored }
           </p>
         </section>
       </div>
+
+      <Suspense fallback={null}><TopHolders mint={b.token.address} symbol={b.token.symbol} wallets={b.wallets} pool={b.pool?.address} preBuyers={b.preCallBuys?.map((p) => p.wallet)} /></Suspense>
 
       <section aria-labelledby="an-h" className="reveal" style={{ background: "var(--surface)", border: "2px solid var(--ink)", borderRadius: 14, padding: 22, display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ flex: "1 1 min(420px, 100%)", minWidth: 0 }}>
