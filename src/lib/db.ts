@@ -334,3 +334,12 @@ export async function listSuspected(handle: string): Promise<SuspectedWallet[]> 
     `suspected_wallets?handle=eq.${enc(normHandle(handle))}&select=*&order=tokens_hit.desc&limit=12`,
   );
 }
+
+/** Newest stored receipt for a $TICKER, for the home page's cashtag search. */
+export async function findReceiptBySymbol(symbol: string): Promise<{ id: string; handle: string | null } | null> {
+  if (!dbEnabled() || !/^[A-Za-z0-9]{1,16}$/.test(symbol)) return null;
+  const rows = await rest<{ id: string; call: { handle: string | null } | null }[]>(
+    `receipts?select=id,call:calls!inner(handle,symbol)&call.symbol=ilike.${enc(symbol)}&order=computed_at.desc&limit=1`,
+  );
+  return rows[0] ? { id: rows[0].id, handle: rows[0].call?.handle ?? null } : null;
+}
