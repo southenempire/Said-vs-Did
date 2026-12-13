@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { CallForm } from "@/components/call-form";
+import { HeadlineFinding } from "@/components/headline-finding";
 import { HomeHero } from "@/components/live-receipt";
 import { SaidDidStory } from "@/components/said-did-story";
 import { FEATURED } from "@/data/featured";
@@ -15,6 +17,9 @@ export default function Home() {
   return (
     <main style={{ maxWidth: 1240, margin: "0 auto", padding: "44px max(5vw,16px) 56px" }}>
       <SaidDidStory f={FEATURED[0]} form={<CallForm />} />
+      <Suspense fallback={null}>
+        <HeadlineFinding />
+      </Suspense>
       <HomeHero featured={FEATURED} />
       <section aria-labelledby="how" style={{ marginTop: 56 }}>
         <h2 id="how" className="display" style={{ margin: "0 0 18px", fontSize: 22, fontWeight: 700 }}>What happens when you paste</h2>

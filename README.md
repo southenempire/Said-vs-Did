@@ -2,13 +2,17 @@
 
 Paste an influencer's Solana token call. Said vs Did shows what that person's **publicly disclosed wallets** did around the call, and how a follower who bought on the call would have done. Every receipt can be anchored on Solana with a Memo transaction.
 
-**Live app:** https://said-vs-did-tau.vercel.app
+**Live app:** https://said-vs-did-tau.vercel.app · **Demo video:** https://youtu.be/xvM9RyUHnLs
 
 ![Check a call](docs/screenshots/home.png)
 
 Built for **Long Tail: a CoinGecko API × Superteam Solana hackathon** (1–15 December 2026), Analytics, Data & Media track.
 
-> **Built from 1 Dec 2026.** Everything in this repository was written during the hackathon, starting 6 Dec 2026. See [What's new](#whats-new-during-the-hackathon).
+> **Built during the hackathon.** The first commit is from 6 Dec 2026, inside the 1–15 Dec build window, and everything in this repository was written since. See [What's new](#whats-new-during-the-hackathon).
+
+## What the receipts say so far
+
+Across 17 calls from 5 callers, a follower who bought one minute after the post was down 24 hours later on 14 of them; the median call was −65% after a day. Where we hold the caller's sourced wallet (7 calls), they had bought before posting in 3 and sold within 24 hours in 2. The home page shows these numbers live from every stored receipt (one per call, the project's own demo wallet left out); the figures here are from 11 Dec 2026.
 
 ## What it does
 
@@ -123,6 +127,9 @@ A post that names only a `$TICKER` is looked up with CoinGecko `/onchain/search/
 
 Everything. Log of work, newest first:
 
+- **11 Dec 2026 (2):** Home page headline finding, computed live from every stored receipt; README demo video link.
+- **11 Dec 2026:** Home page receipt that replays itself; deeper Helius history; current top holders on each receipt with call-linked wallets marked; callers' X profile pictures.
+- **7 Dec 2026:** Receipts for callers with no known wallet: follower outcome plus the wallets that bought in the hour before the post; fix for busy KOL wallets; mobile layout for the receipt page.
 - **6 Dec 2026 (5):** Public receipt JSON at `/api/receipt/{id}` so anyone can re-hash a receipt and match its memo; live mint facts (authorities, Token-2022 extensions) on every receipt; "Open in Phantom / Solflare" links on phones with no wallet in the browser.
 
 - **6 Dec 2026 (4):** `$TICKER` lookup with a token picker; wallet sourcing with Verified / Listed tiers, SNS X-handle registry lookup, `/wallets/add` with automatic checks and review queue; suspected-wallet finder from pre-call buys.
