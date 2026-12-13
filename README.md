@@ -4,6 +4,8 @@ Paste an influencer's Solana token call. Said vs Did shows what that person's **
 
 **Live app:** https://said-vs-did-tau.vercel.app · **Demo video:** https://youtu.be/xvM9RyUHnLs
 
+**Anchored on mainnet:** receipt [`30d0c28c`](https://said-vs-did-tau.vercel.app/r/30d0c28c-1e58-4d8a-9cf6-2d768071dd5f) is sealed in [this Solana Memo transaction](https://solscan.io/tx/2xK4gNhKHurJYuSruNy6mCs9XZ8JdYx4XS52NTFyBvuvrvd2YdtXrQaoC6riD1WWqZiMxAWy4s7NPAEpxWgaLsyg) (`svd:v1:30d0c28c-…:14fe5ae7…`). Re-hash [its public JSON](https://said-vs-did-tau.vercel.app/api/receipt/30d0c28c-1e58-4d8a-9cf6-2d768071dd5f) and compare.
+
 ![Check a call](docs/screenshots/home.png)
 
 Built for **Long Tail: a CoinGecko API × Superteam Solana hackathon** (1–15 December 2026), Analytics, Data & Media track.
